@@ -53,7 +53,7 @@ struct LibraryCellView: View {
 		let isEditing = editMode?.wrappedValue == .active
 		
 		HStack(spacing: 18) {
-			if isEditing {
+			if isEditing && isRegular {
 				Button {
 					_toggleSelection()
 				} label: {
@@ -84,11 +84,10 @@ struct LibraryCellView: View {
 				: nil
 		)
 		.contentShape(Rectangle())
-		.onTapGesture {
-			if isEditing {
-				_toggleSelection()
-			}
-		}
+		.gesture(
+			TapGesture().onEnded { if isEditing { _toggleSelection() } },
+			including: isEditing && !isRegular ? .subviews : .all
+		)
 		.swipeActions {
 			if !isEditing {
 				_actions(for: app)
@@ -219,9 +218,9 @@ extension LibraryCellView {
 						_isSignedUpdateConfirmationPresented = true
 					} label: {
 						FRExpirationPillView(
-							title: .localized("Install"),
-							revoked: certRevoked,
-							expiration: certInfo
+							title: .localized("Update"),
+							revoked: false,
+							expiration: nil
 						)
 					}
 				} else {

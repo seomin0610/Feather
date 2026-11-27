@@ -10,7 +10,7 @@ import WidgetKit
 struct SettingsGuideLiveActivity: Widget {
 	var body: some WidgetConfiguration {
 		ActivityConfiguration(for: SettingsGuideAttributes.self) { context in
-			_Instruction(guide: context.attributes, onDark: false)
+			_Instruction(guide: context.attributes, code: context.state.code, onDark: false)
 				.padding(.horizontal, 18)
 				.padding(.vertical, 16)
 				.activitySystemActionForegroundColor(context.attributes.tintColor)
@@ -19,7 +19,7 @@ struct SettingsGuideLiveActivity: Widget {
 
 			return DynamicIsland {
 				DynamicIslandExpandedRegion(.bottom) {
-					_Instruction(guide: guide, onDark: true)
+					_Instruction(guide: guide, code: context.state.code, onDark: true)
 						.padding(.horizontal, 6)
 						.padding(.bottom, 4)
 				}
@@ -44,6 +44,7 @@ struct SettingsGuideLiveActivity: Widget {
 // MARK: - Pieces
 private struct _Instruction: View {
 	let guide: SettingsGuideAttributes
+	let code: String?
 	let onDark: Bool
 
 	private var _destination: String { guide.stops.last ?? "" }
@@ -56,11 +57,20 @@ private struct _Instruction: View {
 				.foregroundStyle(guide.tintColor)
 				.lineLimit(1)
 
-			Text(verbatim: _destination)
-				.font(.system(size: 22, weight: .bold))
-				.foregroundStyle(onDark ? Color.white : Color.primary)
-				.lineLimit(1)
-				.minimumScaleFactor(0.7)
+			if let code {
+				Text(verbatim: code)
+					.font(.system(size: 30, weight: .bold, design: .monospaced))
+					.tracking(4)
+					.foregroundStyle(onDark ? Color.white : Color.primary)
+					.lineLimit(1)
+					.minimumScaleFactor(0.7)
+			} else {
+				Text(verbatim: _destination)
+					.font(.system(size: 22, weight: .bold))
+					.foregroundStyle(onDark ? Color.white : Color.primary)
+					.lineLimit(1)
+					.minimumScaleFactor(0.7)
+			}
 
 			if !_way.isEmpty {
 				_Way(stops: _way, onDark: onDark)

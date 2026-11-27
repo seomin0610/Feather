@@ -46,7 +46,23 @@ enum SettingsGuide {
 				sound: .default
 			)
 			Task {
-				await activity.update(.init(state: .init(), staleDate: nil), alertConfiguration: alert)
+				await activity.update(.init(state: activity.content.state, staleDate: nil), alertConfiguration: alert)
+			}
+		}
+		#endif
+	}
+
+	static func show(code: String, title: String) {
+		#if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+		guard #available(iOS 16.2, *) else { return }
+		for activity in Activity<SettingsGuideAttributes>.activities {
+			let alert = AlertConfiguration(
+				title: LocalizedStringResource(stringLiteral: title),
+				body: LocalizedStringResource(stringLiteral: code),
+				sound: .default
+			)
+			Task {
+				await activity.update(.init(state: .init(code: code), staleDate: nil), alertConfiguration: alert)
 			}
 		}
 		#endif

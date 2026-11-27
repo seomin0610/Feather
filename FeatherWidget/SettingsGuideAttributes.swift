@@ -7,7 +7,9 @@
 import ActivityKit
 
 struct SettingsGuideAttributes: ActivityAttributes {
-	struct ContentState: Codable, Hashable {}
+	struct ContentState: Codable, Hashable {
+		var code: String?
+	}
 
 	var title: String
 	var stops: [String]

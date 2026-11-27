@@ -15,6 +15,15 @@ struct TunnelView: View {
 	
 	@State var doesHavePairingFile = false
 	@State private var isLocalDevVpnAvailable = false
+	@State private var _isPairingPresenting = false
+
+	private var _canPairOnDevice: Bool {
+		#if targetEnvironment(macCatalyst)
+		false
+		#else
+		!ProcessInfo.processInfo.isiOSAppOnMac && ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+		#endif
+	}
 	
 	// MARK: Body
 	var body: some View {
@@ -33,6 +42,16 @@ struct TunnelView: View {
 				}
 			}
 			
+			if _canPairOnDevice {
+				Section {
+					Button(.localized("Pair on This Device"), systemImage: "link.badge.plus") {
+						_isPairingPresenting = true
+					}
+				} footer: {
+					Text(.localized("Pair from Settings › Privacy & Security › Developer Mode to make a pairing file without a computer."))
+				}
+			}
+
 			Section {
 				Button(.localized("Import Pairing File"), systemImage: "square.and.arrow.down") {
 					_isImportingPairingPresenting = true
@@ -69,6 +88,11 @@ struct TunnelView: View {
 						UIApplication.open("https://apps.apple.com/us/app/localdevvpn/id6755608044")
 					}
 				}
+			}
+		}
+		.sheet(isPresented: $_isPairingPresenting) {
+			OnDevicePairingView {
+				doesHavePairingFile = true
 			}
 		}
 		.sheet(isPresented: $_isImportingPairingPresenting) {

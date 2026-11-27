@@ -239,8 +239,13 @@ extension SigningView {
 				withAnimation(.smooth) { _isModifyExpanded.toggle() }
 			} label: {
 				HStack {
-					Text(.localized("Modify"))
-						.foregroundColor(_isSigning ? .disabled() : .primary)
+					Label {
+						Text(.localized("Modify"))
+							.foregroundColor(_isSigning ? .disabled() : .primary)
+					} icon: {
+						Image(systemName: "wrench.and.screwdriver")
+							.foregroundColor(_isSigning ? .disabled() : .accentColor)
+					}
 					Spacer()
 					Image(systemName: "chevron.right")
 						.font(.footnote.weight(.semibold))
@@ -253,30 +258,42 @@ extension SigningView {
 			.disabled(_isSigning)
 			
 			if _isModifyExpanded {
-				NavigationLink(.localized("Existing Dylibs")) {
+				NavigationLink {
 					SigningDylibView(
 						app: app,
 						options: $_temporaryOptions.optional()
 					)
+				} label: {
+					Label(.localized("Existing Dylibs"), systemImage: "shippingbox")
+						.padding(.leading, 28)
 				}
 				
-				NavigationLink(.localized("Frameworks & PlugIns")) {
+				NavigationLink {
 					SigningFrameworksView(
 						app: app,
 						options: $_temporaryOptions.optional()
 					)
+				} label: {
+					Label(.localized("Frameworks & PlugIns"), systemImage: "square.stack.3d.up")
+						.padding(.leading, 28)
 				}
 			
-				NavigationLink(.localized("Entitlements") + " (BETA)") {
+				NavigationLink {
 					SigningEntitlementsView(
 						bindingValue: $_temporaryOptions.appEntitlementsFile
 					)
+				} label: {
+					Label(.localized("Entitlements") + " (BETA)", systemImage: "key")
+						.padding(.leading, 28)
 				}
 				
-				NavigationLink(.localized("Tweaks")) {
+				NavigationLink {
 					SigningTweaksView(
 						options: $_temporaryOptions
 					)
+				} label: {
+					Label(.localized("Tweaks"), systemImage: "puzzlepiece.extension")
+						.padding(.leading, 28)
 				}
 			}
 			
@@ -287,8 +304,13 @@ extension SigningView {
 				)}
 				.navigationTitle(.localized("Properties"))
 			} label: {
-				Text(.localized("Properties"))
-					.foregroundColor(_isSigning ? .disabled() : .primary)
+				Label {
+					Text(.localized("Properties"))
+						.foregroundColor(_isSigning ? .disabled() : .primary)
+				} icon: {
+					Image(systemName: "slider.horizontal.3")
+						.foregroundColor(_isSigning ? .disabled() : .accentColor)
+				}
 			}
 		}
 	}

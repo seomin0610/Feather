@@ -113,12 +113,15 @@ struct Options: Codable, Equatable {
 	var removeURLScheme: Bool
 	/// If app should not include a `embedded.mobileprovision` (useful for JB detection)
 	var removeProvisioning: Bool
+	var removeWatchApp: Bool
 	/// Forcefully rename string files for App name
 	var changeLanguageFilesForCustomDisplayName: Bool
 	/// If tweaks should be injected into all app extensions (PlugIns and Extensions)
 	var injectIntoExtensions: Bool
 	/// If app should merge entitlements with the binary.
 	var mergeEntitlements: Bool
+	var keychainIsolation: Bool
+	var removeAppGroups: Bool
 
 	// MARK: Experiments
 	
@@ -163,9 +166,12 @@ struct Options: Codable, Equatable {
 		ipadFullscreen: false,
 		removeURLScheme: false,
 		removeProvisioning: false,
+		removeWatchApp: false,
 		changeLanguageFilesForCustomDisplayName: false,
 		injectIntoExtensions: false,
 		mergeEntitlements: false,
+		keychainIsolation: false,
+		removeAppGroups: false,
 		
 		// MARK: Experiments
 		

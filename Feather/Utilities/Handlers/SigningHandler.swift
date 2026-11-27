@@ -125,6 +125,10 @@ final class SigningHandler: NSObject {
 		
 		try await _removePresetFiles(for: movedAppPath)
 		try await _removeWatchIfNeeded(for: movedAppPath)
+		
+		if _options.removeWatchApp {
+			try _fileManager.removeFileIfNeeded(at: movedAppPath.appendingPathComponent("Watch"))
+		}
 		_finishStep("prepare", progress: 0.1)
 		
 		if _options.experiment_supportLiquidGlass {
@@ -151,6 +155,8 @@ final class SigningHandler: NSObject {
 		if _options.appEntitlementsFile == nil {
 			try _fixProfileEntitlements()
 		}
+		
+		try _applyEntitlementOverrides()
 		_finishStep("entitlements", progress: 0.15)
 		
 		let handler = ZsignHandler(appUrl: movedAppPath, options: _options, cert: appCertificate)
@@ -601,18 +607,106 @@ extension SigningHandler {
 	}
 	
 	private func _fixProfileEntitlements() throws {
-		guard
-			let cert = self.appCertificate,
-			let ourEntitlements = CertificateReader(Storage.shared.getFile(.provision, from: cert)).decoded
-		else {
+		guard var entitlements = _profileEntitlements() else {
 			return
 		}
-		
-		var entitlements: [String: Any] = (ourEntitlements.Entitlements ?? [:]).mapValues { $0.value }
 		
 		if _fixICloudServices(in: &entitlements) {
 			try _writeEntitlements(entitlements)
 		}
+	}
+	
+	private func _profileEntitlements() -> [String: Any]? {
+		guard
+			let cert = self.appCertificate,
+			let ourEntitlements = CertificateReader(Storage.shared.getFile(.provision, from: cert)).decoded
+		else {
+			return nil
+		}
+		
+		return (ourEntitlements.Entitlements ?? [:]).mapValues { $0.value }
+	}
+	
+	private func _applyEntitlementOverrides() throws {
+		guard _options.keychainIsolation || _options.removeAppGroups else {
+			return
+		}
+		
+		var entitlements: [String: Any]
+		
+		if let file = _options.appEntitlementsFile {
+			guard
+				let data = try? Data(contentsOf: file),
+				let dict = (try? PropertyListSerialization.propertyList(
+					from: data,
+					options: [],
+					format: nil
+				)) as? [String: Any]
+			else {
+				Logger.signing.error("[\(self._uuid)] Unable to read entitlements at \(file.path), skipping entitlement overrides")
+				return
+			}
+			entitlements = dict
+		} else {
+			guard let dict = _profileEntitlements() else {
+				Logger.signing.error("[\(self._uuid)] No provisioning entitlements available, skipping entitlement overrides")
+				return
+			}
+			entitlements = dict
+			_fixICloudServices(in: &entitlements)
+		}
+		
+		var changed = false
+		
+		if
+			_options.removeAppGroups,
+			entitlements.removeValue(forKey: "com.apple.security.application-groups") != nil
+		{
+			changed = true
+			Logger.signing.info("[\(self._uuid)] Removed application groups from entitlements")
+		}
+		
+		if _options.keychainIsolation, _isolateKeychainGroups(in: &entitlements) {
+			changed = true
+		}
+		
+		if changed {
+			try _writeEntitlements(entitlements)
+		}
+	}
+	
+	@discardableResult
+	private func _isolateKeychainGroups(in entitlements: inout [String: Any]) -> Bool {
+		func teamIdentifier(from value: String?) -> String? {
+			guard
+				let value,
+				let prefix = value.split(separator: ".", maxSplits: 1).first,
+				prefix.count == 10,
+				prefix.allSatisfy({ $0.isASCII && ($0.isUppercase || $0.isNumber) })
+			else {
+				return nil
+			}
+			return String(prefix)
+		}
+		
+		let keychainGroups = entitlements["keychain-access-groups"] as? [String] ?? []
+		let teamIdentifier = teamIdentifier(from: entitlements["application-identifier"] as? String)
+			?? keychainGroups.lazy.compactMap { teamIdentifier(from: $0) }.first
+		
+		guard let teamIdentifier else {
+			Logger.signing.error("[\(self._uuid)] Keychain isolation skipped, no valid team identifier in entitlements")
+			return false
+		}
+		
+		guard let bundleIdentifier = _options.appIdentifier ?? _app.identifier, !bundleIdentifier.isEmpty else {
+			Logger.signing.error("[\(self._uuid)] Keychain isolation skipped, no bundle identifier")
+			return false
+		}
+		
+		let group = "\(teamIdentifier).\(bundleIdentifier)"
+		entitlements["keychain-access-groups"] = [group]
+		Logger.signing.info("[\(self._uuid)] Isolated keychain access group to \(group)")
+		return true
 	}
 	
 	// profiles grant iCloud as `icloud-services = "*"`, but a signed binary must list concrete

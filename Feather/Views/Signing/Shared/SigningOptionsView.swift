@@ -129,6 +129,13 @@ struct SigningOptionsView: View {
 				isOn: $options.removeProvisioning,
 				temporaryValue: temporaryOptions?.removeProvisioning
 			)
+			
+			_toggle(
+				.localized("Remove Apple Watch App"),
+				systemImage: "applewatch.slash",
+				isOn: $options.removeWatchApp,
+				temporaryValue: temporaryOptions?.removeWatchApp
+			)
 		} footer: {
 			Text(.localized("Removing the provisioning file will exclude the mobileprovision file from being embedded inside of the application when signing, to help prevent any detection."))
 		}
@@ -170,6 +177,24 @@ struct SigningOptionsView: View {
 			).disabled(options.appEntitlementsFile != nil)
 		} footer: {
 			Text(.localized("This option merges entitlements with the embedded entitlements from the app you're signing."))
+		}
+
+		Section {
+			_toggle(
+				.localized("Keychain Isolation"),
+				systemImage: "key",
+				isOn: $options.keychainIsolation,
+				temporaryValue: temporaryOptions?.keychainIsolation
+			)
+
+			_toggle(
+				.localized("Remove App Groups"),
+				systemImage: "square.stack.3d.up.slash",
+				isOn: $options.removeAppGroups,
+				temporaryValue: temporaryOptions?.removeAppGroups
+			)
+		} footer: {
+			Text(.localized("Keychain Isolation limits the keychain access group to the app's own bundle identifier, so apps signed with the same certificate can't share keychain items. Remove App Groups strips app group entitlements, use it if signing or installing fails because your certificate doesn't support App Groups."))
 		}
 		
 		NBSection(.localized("Experiments")) {			

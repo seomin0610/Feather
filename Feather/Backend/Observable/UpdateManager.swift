@@ -24,11 +24,12 @@ struct AppUpdate: Identifiable, Equatable {
 	let bundleIdentifier: String
 	let downloadURL: URL
 	let sourceURL: URL
-	let sourceProvenance: SourceAppProvenance
+	let sourceProvenance: SourceAppProvenance?
 	let isSigned: Bool
 	let releaseNotes: String?
 	let versionDate: Date?
 	let size: Int64?
+	var githubOrigin: GitHubAppOrigin? = nil
 
 	static let downloadIDPrefix = "FeatherManualDownload_Update_"
 
@@ -99,6 +100,15 @@ final class UpdateManager: ObservableObject {
 	}
 
 	func startUpdate(_ update: AppUpdate) {
+		if let origin = update.githubOrigin {
+			_ = DownloadManager.shared.startDownload(
+				from: update.downloadURL,
+				id: update.downloadID,
+				githubOrigin: origin
+			)
+			return
+		}
+
 		_ = DownloadManager.shared.startDownload(
 			from: update.downloadURL,
 			id: update.downloadID,
@@ -377,7 +387,11 @@ final class UpdateManager: ObservableObject {
 		}
 		
 		let repositories = await _fetchRepositories(from: sources)
-		updates = _findUpdates(repositories: repositories, localApps: localApps)
+		var found = _findUpdates(repositories: repositories, localApps: localApps)
+		for (uuid, update) in await _findGitHubUpdates(localApps: localApps) where found[uuid] == nil {
+			found[uuid] = update
+		}
+		updates = found
 		featherUpdate = await _findFeatherUpdate()
 		_notifyNewUpdates()
 		_notifyNewNews(repositories: repositories)
@@ -461,6 +475,67 @@ final class UpdateManager: ObservableObject {
 				UNNotificationRequest(identifier: "Feather.news.\(item.id)", content: content, trigger: nil)
 			)
 		}
+	}
+
+	private func _findGitHubUpdates(localApps: [AppInfoPresentable]) async -> [String: AppUpdate] {
+		let origins = GitHubAppOrigins.all()
+		let tracked = localApps.compactMap { app -> (AppInfoPresentable, String, GitHubAppOrigin)? in
+			guard
+				let uuid = app.uuid,
+				let identifier = app.identifier,
+				let origin = origins[identifier]
+			else {
+				return nil
+			}
+			return (app, uuid, origin)
+		}
+		guard !tracked.isEmpty else { return [:] }
+
+		let repositories = Dictionary(tracked.map { ($0.2.repository.id, $0.2.repository) }, uniquingKeysWith: { a, _ in a })
+		var releasesByRepository: [String: [GitHubRelease]] = [:]
+		await withTaskGroup(of: (String, [GitHubRelease]?).self) { group in
+			for (id, repository) in repositories {
+				group.addTask {
+					(id, try? await GitHubClient.shared.releases(for: repository))
+				}
+			}
+			for await (id, releases) in group {
+				if let releases { releasesByRepository[id] = releases }
+			}
+		}
+
+		var found: [String: AppUpdate] = [:]
+		for (app, uuid, origin) in tracked {
+			guard
+				let releases = releasesByRepository[origin.repository.id],
+				let latest = releases.first(where: { origin.prerelease || !$0.prerelease }),
+				latest.tag_name != origin.tag,
+				(latest.published_at ?? .distantFuture) > (origin.publishedAt ?? .distantPast),
+				let asset = origin.matchingAsset(in: latest),
+				let identifier = app.identifier
+			else {
+				continue
+			}
+
+			let remoteOrigin = GitHubAppOrigin(repository: origin.repository, release: latest, asset: asset)
+			found[uuid] = AppUpdate(
+				id: uuid,
+				localUUID: uuid,
+				localVersion: origin.displayVersion,
+				remoteVersion: remoteOrigin.displayVersion,
+				appName: app.name ?? origin.repository.name,
+				bundleIdentifier: identifier,
+				downloadURL: asset.browser_download_url,
+				sourceURL: origin.repository.webURL,
+				sourceProvenance: nil,
+				isSigned: app.isSigned,
+				releaseNotes: latest.body,
+				versionDate: latest.published_at,
+				size: asset.size,
+				githubOrigin: remoteOrigin
+			)
+		}
+		return found
 	}
 
 	private func _fetchRepositories(from sources: [AltSource]) async -> [(AltSource, ASRepository)] {

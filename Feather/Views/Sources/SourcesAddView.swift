@@ -68,7 +68,7 @@ struct SourcesAddView: View {
 						.keyboardType(.URL)
 						.textInputAutocapitalization(.never)
 				} footer: {
-					Text(.localized("The only supported repositories are AltStore repositories."))
+					Text(.localized("Supports AltStore repositories and GitHub repositories (owner/name or a github.com link) that publish .ipa releases."))
 					Text(verbatim: "[\(String.localized("Learn more about how to setup a repository…"))](https://faq.altstore.io/developers/make-a-source)")
 				}
 				
@@ -136,9 +136,7 @@ struct SourcesAddView: View {
 						placement: .confirmationAction,
 						isDisabled: _sourceURL.isEmpty
 					) {
-						FR.handleSource(_sourceURL) {
-							dismiss()
-						}
+						_save()
 					}
 				} else {
 					ToolbarItem(placement: .confirmationAction) {
@@ -150,6 +148,30 @@ struct SourcesAddView: View {
 			.task {
 				await _fetchRecommendedRepositories()
 			}
+		}
+	}
+	
+	private func _save() {
+		let input = _sourceURL.trimmingCharacters(in: .whitespacesAndNewlines)
+		
+		let isBareSlug = !input.contains("://") && !input.contains(".") && input.split(separator: "/").count == 2
+		if
+			isBareSlug || GitHubRepository.looksLikeRepository(input),
+			let repository = try? GitHubRepository(parsing: input)
+		{
+			if GitHubSourcesStore.shared.add(repository) {
+				dismiss()
+			} else {
+				UIAlertController.showAlertWithOk(
+					title: .localized("Error"),
+					message: .localized("Repository already added.")
+				)
+			}
+			return
+		}
+		
+		FR.handleSource(input) {
+			dismiss()
 		}
 	}
 	

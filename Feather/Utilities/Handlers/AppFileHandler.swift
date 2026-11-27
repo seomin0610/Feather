@@ -208,6 +208,7 @@ final class AppFileHandler: NSObject, @unchecked Sendable {
 		let bundle = Bundle(url: appUrl)
 		let uuid = _uuid
 		let sourceProvenance = _sourceProvenance
+		let githubOrigin = _download?.githubOrigin
 		let (name, identifier, version, icon) = (bundle?.name, bundle?.bundleIdentifier, bundle?.version, bundle?.iconFileName)
 
 		// the context lives on the main queue, writing from here could drop the source metadata
@@ -231,6 +232,18 @@ final class AppFileHandler: NSObject, @unchecked Sendable {
 					sourceAppIdentifier: sourceProvenance.sourceAppIdentifier,
 					installedVersion: sourceProvenance.sourceAppVersion
 				)
+			}
+
+			if let identifier {
+				if let githubOrigin {
+					GitHubAppOrigins.set(githubOrigin, for: identifier)
+					UpdateManager.shared.removeUpdates(
+						sourceAppIdentifier: identifier,
+						installedVersion: githubOrigin.displayVersion
+					)
+				} else if sourceProvenance != nil {
+					GitHubAppOrigins.set(nil, for: identifier)
+				}
 			}
 		}
 

@@ -14,12 +14,20 @@ import NimbleViews
 struct SourcesView: View {
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 	@StateObject var viewModel = SourcesViewModel.shared
+	@ObservedObject private var _githubStore = GitHubSourcesStore.shared
 	@State private var _isAddingPresenting = false
 	@State private var _addingSourceLoading = false
 	@State private var _searchText = ""
 	
 	private var _filteredSources: [AltSource] {
 		_sources.filter { _searchText.isEmpty || ($0.name?.localizedCaseInsensitiveContains(_searchText) ?? false) }
+	}
+	
+	private var _filteredGitHubRepositories: [GitHubRepository] {
+		_githubStore.repositories.filter {
+			_searchText.isEmpty
+				|| $0.slug.localizedCaseInsensitiveContains(_searchText)
+		}
 	}
 	
 	@FetchRequest(
@@ -70,16 +78,34 @@ struct SourcesView: View {
 						}
 					}
 				}
+				
+				if !_filteredGitHubRepositories.isEmpty {
+					NBSection(
+						.localized("GitHub"),
+						secondary: _filteredGitHubRepositories.count.description
+					) {
+						ForEach(_filteredGitHubRepositories) { repository in
+							NavigationLink {
+								GitHubReleasesView(repository: repository)
+							} label: {
+								GitHubSourceCellView(repository: repository, isCard: true)
+							}
+							.buttonStyle(.plain)
+						}
+					}
+				}
 			}
 			.searchable(text: $_searchText, placement: .platform())
 			.overlay {
-				if _filteredSources.isEmpty {
-					if #available(iOS 17, *) {
-						ContentUnavailableView {
-							Label(.localized("No Repositories"), systemImage: "globe.desk.fill")
-						} description: {
-							Text(.localized("Get started by adding your first repository."))
-						} actions: {
+				if _filteredSources.isEmpty, _filteredGitHubRepositories.isEmpty {
+					if !_searchText.isEmpty {
+						FREmptyStateView<EmptyView>.search
+					} else {
+						FREmptyStateView(
+							.localized("No Repositories"),
+							systemImage: "globe.desk.fill",
+							description: .localized("Get started by adding your first repository.")
+						) {
 							Button {
 								_isAddingPresenting = true
 							} label: {
@@ -100,7 +126,9 @@ struct SourcesView: View {
 				}
 			}
 			.refreshable {
+				async let github: Void = _githubStore.refreshLatest(force: true)
 				await viewModel.fetchSources(_sources, refresh: true)
+				await github
 			}
 			.sheet(isPresented: $_isAddingPresenting) {
 				SourcesAddView()
@@ -108,6 +136,9 @@ struct SourcesView: View {
 		}
 		.task(id: Array(_sources)) {
 			await viewModel.fetchSources(_sources)
+		}
+		.task(id: _githubStore.repositories) {
+			await _githubStore.refreshLatest()
 		}
 	}
 }

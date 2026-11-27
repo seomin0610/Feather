@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import NimbleJSON
 import Nuke
 import IDeviceSwift
 import OSLog
@@ -181,6 +182,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 		didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
 	) -> Bool {
 		_createPipeline()
+		NBFetchService.requestChain = GitHubURL.requests(for:)
 		_createDocumentsDirectories()
 		ResetView.clearWorkCache()
 		_addDefaultCertificates()

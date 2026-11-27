@@ -31,6 +31,10 @@ public class NBFetchService {
 
 // MARK: - Class extension: fetch
 extension NBFetchService {
+	/// The requests to try for a URL, in order: a response that isn't 2xx moves on to the next one, and the last one's result is what you get.
+	/// Without it, or when it returns nothing, the URL is fetched on its own.
+	nonisolated(unsafe) public static var requestChain: (@Sendable (URL) -> [URLRequest])?
+
 	public func fetch<T: Decodable>(
 		from urlString: String,
 		completion: @escaping (Result<T, Error>) -> Void
@@ -48,28 +52,53 @@ extension NBFetchService {
 		completion: @escaping (Result<T, Error>) -> Void
 	) {
 		DispatchQueue.global(qos: .userInitiated).async {
-			let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData)
-			let task = URLSession.shared.dataTask(with: request) { data, response, error in
-				if let error = error {
-					completion(.failure(NBFetchServiceError.networkError(error)))
-					return
-				}
-				
-				guard let data = data else {
-					completion(.failure(NBFetchServiceError.noData))
-					return
-				}
-				
-				do {
-					let decoder = JSONDecoder()
-					let decodedData = try decoder.decode(T.self, from: data)
-					completion(.success(decodedData))
-				} catch {
-					completion(.failure(NBFetchServiceError.parsingError(error)))
-				}
+			var requests = Self.requestChain?(url) ?? []
+			if requests.isEmpty {
+				requests = [URLRequest(url: url)]
+			}
+			for index in requests.indices {
+				requests[index].cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+			}
+			self._perform(requests[...], completion: completion)
+		}
+	}
+
+	private func _perform<T: Decodable>(
+		_ requests: ArraySlice<URLRequest>,
+		completion: @escaping (Result<T, Error>) -> Void
+	) {
+		guard let request = requests.first else { return }
+		let remaining = requests.dropFirst()
+
+		let task = URLSession.shared.dataTask(with: request) { data, response, error in
+			if
+				!remaining.isEmpty,
+				let status = (response as? HTTPURLResponse)?.statusCode,
+				!(200..<300).contains(status)
+			{
+				self._perform(remaining, completion: completion)
+				return
+			}
+
+			if let error = error {
+				completion(.failure(NBFetchServiceError.networkError(error)))
+				return
 			}
 			
-			task.resume()
+			guard let data = data else {
+				completion(.failure(NBFetchServiceError.noData))
+				return
+			}
+			
+			do {
+				let decoder = JSONDecoder()
+				let decodedData = try decoder.decode(T.self, from: data)
+				completion(.success(decodedData))
+			} catch {
+				completion(.failure(NBFetchServiceError.parsingError(error)))
+			}
 		}
+		
+		task.resume()
 	}
 }

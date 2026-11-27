@@ -31,17 +31,20 @@ class Download: Identifiable, @unchecked Sendable {
 	let fileName: String
 	let onlyArchiving: Bool
 	var sourceProvenance: SourceAppProvenance?
+	var githubOrigin: GitHubAppOrigin?
 	
 	init(
 		id: String,
 		url: URL,
 		onlyArchiving: Bool = false,
-		sourceProvenance: SourceAppProvenance? = nil
+		sourceProvenance: SourceAppProvenance? = nil,
+		githubOrigin: GitHubAppOrigin? = nil
 	) {
 		self.id = id
 		self.url = url
 		self.onlyArchiving = onlyArchiving
 		self.sourceProvenance = sourceProvenance
+		self.githubOrigin = githubOrigin
 		self.fileName = url.lastPathComponent
 	}
 }
@@ -72,7 +75,8 @@ class DownloadManager: NSObject, ObservableObject {
 	func startDownload(
 		from url: URL,
 		id: String = UUID().uuidString,
-		sourceProvenance: SourceAppProvenance? = nil
+		sourceProvenance: SourceAppProvenance? = nil,
+		githubOrigin: GitHubAppOrigin? = nil
 	) -> Download {
 		let requestHasSourceProvenance = sourceProvenance != nil
 		if let existingDownload = downloads.first(where: {
@@ -82,13 +86,9 @@ class DownloadManager: NSObject, ObservableObject {
 			return existingDownload
 		}
 		
-		let download = Download(id: id, url: url, sourceProvenance: sourceProvenance)
-		
-		let task = _session.downloadTask(with: url)
-		download.task = task
-		task.resume()
-		
+		let download = Download(id: id, url: url, sourceProvenance: sourceProvenance, githubOrigin: githubOrigin)
 		downloads.append(download)
+		_startTask(for: download)
 		
 		LiveTask.start(
 			id,
@@ -127,6 +127,8 @@ class DownloadManager: NSObject, ObservableObject {
 			#if !targetEnvironment(macCatalyst)
 			_updateBackgroundAudioState()
 			#endif
+		} else if GitHubURL.releaseAsset(in: download.url) != nil {
+			_startTask(for: download)
 		} else if let url = download.task?.originalRequest?.url {
 			let task = _session.downloadTask(with: url)
 			download.task = task
@@ -134,6 +136,27 @@ class DownloadManager: NSObject, ObservableObject {
 			
 			#if !targetEnvironment(macCatalyst)
 			_updateBackgroundAudioState()
+			#endif
+		}
+	}
+
+	private func _startTask(for download: Download) {
+		guard GitHubToken.isSet, GitHubURL.releaseAsset(in: download.url) != nil else {
+			let task = _session.downloadTask(with: download.url)
+			download.task = task
+			task.resume()
+			return
+		}
+
+		Task { @MainActor in
+			let url = await GitHubClient.shared.downloadURL(forReleaseLink: download.url)
+			guard self.downloads.contains(where: { $0 === download }) else { return }
+
+			let task = self._session.downloadTask(with: url)
+			download.task = task
+			task.resume()
+			#if !targetEnvironment(macCatalyst)
+			self._updateBackgroundAudioState()
 			#endif
 		}
 	}

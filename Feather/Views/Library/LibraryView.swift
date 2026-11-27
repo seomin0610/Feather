@@ -21,6 +21,7 @@ struct LibraryView: View {
 	@State private var _selectedInstallAppPresenting: AnyApp?
 	@State private var _isImportingPresenting = false
 	@State private var _isDownloadingPresenting = false
+	@State private var _isGitHubPresenting = false
 	@State private var _alertDownloadString: String = "" // for _isDownloadingPresenting
 	@State private var _pendingSignUpdateUUIDs: [String] = []
 	@State private var _pendingFeatherUpdateUUID: String?
@@ -231,6 +232,9 @@ struct LibraryView: View {
 				SigningView(app: app.base, signAndInstall: app.signAndInstall, remoteSigning: app.remoteSigning)
 					.compatNavigationTransition(id: app.base.uuid ?? "", ns: _namespace)
 			}
+			.sheet(isPresented: $_isGitHubPresenting) {
+				GitHubImportView()
+			}
 			.sheet(isPresented: $_isImportingPresenting) {
 				FileImporterRepresentableView(
 					allowedContentTypes:  [.ipa, .tipa],
@@ -306,6 +310,15 @@ extension LibraryView {
 		}
 		Button(.localized("Import from URL"), systemImage: "globe") {
 			_isDownloadingPresenting = true
+		}
+		Button {
+			_isGitHubPresenting = true
+		} label: {
+			Label {
+				Text(.localized("Import from GitHub"))
+			} icon: {
+				Image("GitHubMark").renderingMode(.template)
+			}
 		}
 	}
 }

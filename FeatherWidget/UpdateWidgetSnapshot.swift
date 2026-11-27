@@ -13,9 +13,14 @@ struct UpdateWidgetSnapshot: Codable {
 	struct App: Codable {
 		var name: String
 		var icon: Data?
+		var localVersion: String?
+		var remoteVersion: String?
 	}
 
+	static let iconLimit = 6
+
 	var apps: [App]
+	var library: [App]?
 	var checkedAt: Date
 	/// The app's tint as a hex string, the widget can't read the app's user defaults.
 	var tint: String?

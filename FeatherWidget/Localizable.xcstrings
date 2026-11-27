@@ -44,6 +44,20 @@
         }
       }
     },
+    "+%@ more" : {
+
+    },
+    "+%lld more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "외 %lld개"
+          }
+        }
+      }
+    },
     "Open Feather to check for updates" : {
       "extractionState" : "manual",
       "localizations" : {

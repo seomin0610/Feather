@@ -308,21 +308,49 @@ final class UpdateManager: ObservableObject {
 
 	private func _saveWidgetSnapshot() {
 		let fileManager = FileManager.default
-		var apps: [(name: String, bundleURL: URL?)] = pendingUpdates.map { update in
+		var apps: [(name: String, bundleURL: URL?, from: String?, to: String)] = pendingUpdates.map { update in
 			let directory = update.isSigned ? fileManager.signed(update.localUUID) : fileManager.unsigned(update.localUUID)
-			return (update.appName, fileManager.getPath(in: directory, for: "app"))
+			return (update.appName, fileManager.getPath(in: directory, for: "app"), update.localVersion, update.remoteVersion)
 		}
-		if featherUpdate != nil {
-			apps.insert(("Feather", Bundle.main.bundleURL), at: 0)
+		if let featherUpdate {
+			apps.insert(("Feather", Bundle.main.bundleURL, featherUpdate.localVersion, featherUpdate.remoteVersion), at: 0)
 		}
 
 		UpdateWidgetSnapshot(
 			apps: apps.enumerated().map { index, app in
-				UpdateWidgetSnapshot.App(name: app.name, icon: index < 3 ? _widgetIcon(for: app.bundleURL) : nil)
+				UpdateWidgetSnapshot.App(
+					name: app.name,
+					icon: index < UpdateWidgetSnapshot.iconLimit ? _widgetIcon(for: app.bundleURL) : nil,
+					localVersion: app.from,
+					remoteVersion: app.to
+				)
 			},
+			library: apps.isEmpty ? _widgetLibrary() : nil,
 			checkedAt: lastCheckedDate ?? Date(),
 			tint: UserDefaults.standard.string(forKey: "Feather.userTintColor")
 		).save()
+	}
+
+	private func _widgetLibrary() -> [UpdateWidgetSnapshot.App] {
+		let context = Storage.shared.context
+		let signedRequest: NSFetchRequest<Signed> = Signed.fetchRequest()
+		let importedRequest: NSFetchRequest<Imported> = Imported.fetchRequest()
+		let local: [AppInfoPresentable] =
+			((try? context.fetch(signedRequest)) ?? []) +
+			((try? context.fetch(importedRequest)) ?? [])
+
+		var seen = Set<String>()
+		return local
+			.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+			.filter { seen.insert($0.identifier ?? $0.uuid ?? "").inserted }
+			.prefix(UpdateWidgetSnapshot.iconLimit)
+			.map { app in
+				UpdateWidgetSnapshot.App(
+					name: app.name ?? "",
+					icon: _widgetIcon(for: Storage.shared.getAppDirectory(for: app)),
+					localVersion: app.version
+				)
+			}
 	}
 
 	private func _widgetIcon(for bundleURL: URL?) -> Data? {

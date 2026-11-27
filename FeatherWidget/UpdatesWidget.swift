@@ -22,7 +22,7 @@ struct UpdatesWidget: Widget {
 		}
 		.configurationDisplayName("Updates")
 		.description("Shows available app updates.")
-		.supportedFamilies([.systemSmall])
+		.supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
 	}
 }
 
@@ -33,7 +33,14 @@ struct UpdatesEntry: TimelineEntry {
 
 struct UpdatesProvider: TimelineProvider {
 	func placeholder(in context: Context) -> UpdatesEntry {
-		UpdatesEntry(snapshot: UpdateWidgetSnapshot(apps: [.init(name: "Feather"), .init(name: "YouTube")], checkedAt: Date()))
+		UpdatesEntry(snapshot: UpdateWidgetSnapshot(
+			apps: [
+				.init(name: "Feather", localVersion: "2.4", remoteVersion: "2.5"),
+				.init(name: "YouTube", localVersion: "19.48.2", remoteVersion: "20.01.1"),
+				.init(name: "Spotify", localVersion: "9.0.12", remoteVersion: "9.0.20")
+			],
+			checkedAt: Date()
+		))
 	}
 
 	func getSnapshot(in context: Context, completion: @escaping (UpdatesEntry) -> Void) {
@@ -61,46 +68,130 @@ struct UpdatesWidgetView: View {
 	let snapshot: UpdateWidgetSnapshot?
 	var date = Date()
 
+	@Environment(\.widgetFamily) private var _family
+
 	private var _palette: _Palette {
 		_Palette(hex: snapshot?.tint)
 	}
 
 	var body: some View {
+		Group {
+			if let snapshot, _hasList(snapshot), _family == .systemMedium {
+				_medium(snapshot)
+			} else if let snapshot, _hasList(snapshot), _family == .systemLarge {
+				_large(snapshot)
+			} else {
+				_small
+			}
+		}
+		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+		.widgetBackground(Color(uiColor: .systemBackground))
+	}
+
+	private func _hasList(_ snapshot: UpdateWidgetSnapshot) -> Bool {
+		!snapshot.apps.isEmpty || !(snapshot.library ?? []).isEmpty
+	}
+
+	private func _listed(_ snapshot: UpdateWidgetSnapshot) -> [UpdateWidgetSnapshot.App] {
+		snapshot.apps.isEmpty ? snapshot.library ?? [] : snapshot.apps
+	}
+
+	@ViewBuilder
+	private func _mark(_ snapshot: UpdateWidgetSnapshot) -> some View {
+		if snapshot.apps.isEmpty {
+			_check
+		} else {
+			_IconFan(apps: Array(snapshot.apps.prefix(3)), palette: _palette)
+		}
+	}
+
+	private var _check: some View {
+		Image(systemName: "checkmark")
+			.font(.system(size: 32, weight: .semibold, design: .rounded))
+			.foregroundStyle(_palette.accent)
+			.padding(.top, 4)
+			.padding(.leading, -3)
+	}
+
+	private func _medium(_ snapshot: UpdateWidgetSnapshot) -> some View {
+		HStack(alignment: .top, spacing: 16) {
+			VStack(alignment: .leading, spacing: 0) {
+				_mark(snapshot)
+				Spacer(minLength: 0)
+				_title(snapshot)
+				_checked(snapshot)
+					.padding(.top, 1)
+			}
+			.frame(width: 104, alignment: .leading)
+			.frame(maxHeight: .infinity, alignment: .leading)
+
+			_UpdateList(apps: _listed(snapshot), limit: 4, tileSize: nil, upToDate: snapshot.apps.isEmpty, palette: _palette)
+				.frame(maxHeight: .infinity)
+		}
+	}
+
+	private func _large(_ snapshot: UpdateWidgetSnapshot) -> some View {
+		VStack(alignment: .leading, spacing: 14) {
+			HStack(alignment: .bottom, spacing: 14) {
+				_mark(snapshot)
+					.frame(width: _tileSize, height: _tileSize, alignment: .bottomLeading)
+				VStack(alignment: .leading, spacing: 1) {
+					_title(snapshot)
+					_checked(snapshot)
+				}
+			}
+
+			_UpdateList(apps: _listed(snapshot), limit: 6, tileSize: 30, upToDate: snapshot.apps.isEmpty, palette: _palette)
+		}
+		.frame(maxHeight: .infinity, alignment: .top)
+	}
+
+	@ViewBuilder
+	private func _title(_ snapshot: UpdateWidgetSnapshot) -> some View {
+		if snapshot.apps.isEmpty {
+			Text("Up to date")
+				.font(.system(size: 20, weight: .bold, design: .rounded))
+				.lineLimit(1)
+				.minimumScaleFactor(0.8)
+		} else {
+			Text("\(snapshot.apps.count) updates")
+				.font(.system(size: 20, weight: .bold, design: .rounded))
+				.foregroundStyle(_palette.accent)
+				.lineLimit(1)
+				.minimumScaleFactor(0.8)
+		}
+	}
+
+	private func _checked(_ snapshot: UpdateWidgetSnapshot) -> some View {
+		Group {
+			if date.timeIntervalSince(snapshot.checkedAt) < 60 {
+				Text("\(Text(snapshot.checkedAt, style: .relative)) ago")
+			} else {
+				Text(_relativeFormatter.localizedString(for: snapshot.checkedAt, relativeTo: date))
+			}
+		}
+		.font(.system(.caption, design: .rounded))
+		.foregroundStyle(.secondary)
+		.lineLimit(1)
+	}
+
+	private var _small: some View {
 		VStack(alignment: .leading, spacing: 0) {
 			if let snapshot, !snapshot.apps.isEmpty {
 				_IconFan(apps: Array(snapshot.apps.prefix(3)), palette: _palette)
 				Spacer(minLength: 0)
-				Text("\(snapshot.apps.count) updates")
-					.font(.system(size: 20, weight: .bold, design: .rounded))
-					.foregroundStyle(_palette.accent)
-					.lineLimit(1)
-					.minimumScaleFactor(0.8)
+				_title(snapshot)
 				Text(verbatim: snapshot.apps.map(\.name).joined(separator: ", "))
 					.font(.system(.caption, design: .rounded))
 					.foregroundStyle(.secondary)
 					.lineLimit(2)
 					.padding(.top, 1)
 			} else if let snapshot {
-				Image(systemName: "checkmark")
-					.font(.system(size: 32, weight: .semibold, design: .rounded))
-					.foregroundStyle(_palette.accent)
-					.padding(.top, 4)
-					.padding(.leading, -3)
+				_check
 				Spacer(minLength: 0)
-				Text("Up to date")
-					.font(.system(size: 20, weight: .bold, design: .rounded))
-					.lineLimit(1)
-					.minimumScaleFactor(0.8)
-				Group {
-					if date.timeIntervalSince(snapshot.checkedAt) < 60 {
-						Text("\(Text(snapshot.checkedAt, style: .relative)) ago")
-					} else {
-						Text(_relativeFormatter.localizedString(for: snapshot.checkedAt, relativeTo: date))
-					}
-				}
-				.font(.system(.caption, design: .rounded))
-				.foregroundStyle(.secondary)
-				.padding(.top, 1)
+				_title(snapshot)
+				_checked(snapshot)
+					.padding(.top, 1)
 			} else {
 				Image("Glyph")
 					.resizable()
@@ -116,7 +207,6 @@ struct UpdatesWidgetView: View {
 			}
 		}
 		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-		.widgetBackground(Color(uiColor: .systemBackground))
 	}
 
 	private var _relativeFormatter: RelativeDateTimeFormatter {
@@ -166,6 +256,64 @@ private struct _Palette {
 
 private let _tileSize: CGFloat = 44
 
+private struct _UpdateList: View {
+	let apps: [UpdateWidgetSnapshot.App]
+	let limit: Int
+	let tileSize: CGFloat?
+	var upToDate = false
+	let palette: _Palette
+
+	private var _shown: [UpdateWidgetSnapshot.App] {
+		Array(apps.prefix(apps.count > limit ? limit - 1 : limit))
+	}
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 0) {
+			ForEach(Array(_shown.enumerated()), id: \.offset) { index, app in
+				if index > 0 {
+					Spacer(minLength: 0).frame(maxHeight: tileSize == nil ? 8 : 6)
+				}
+				_row(app)
+			}
+			if apps.count > _shown.count {
+				Spacer(minLength: 0).frame(maxHeight: 8)
+				Text("+\(apps.count - _shown.count) more")
+					.font(.system(.caption, design: .rounded, weight: .medium))
+					.foregroundStyle(.secondary)
+					.padding(.leading, tileSize.map { $0 + 10 } ?? 0)
+			}
+			Spacer(minLength: 0)
+		}
+		.frame(maxWidth: .infinity, alignment: .leading)
+	}
+
+	private func _row(_ app: UpdateWidgetSnapshot.App) -> some View {
+		HStack(spacing: 10) {
+			if let tileSize {
+				_AppTile(app: app, palette: palette, size: tileSize)
+			}
+			Text(verbatim: app.name)
+				.font(.system(.subheadline, design: .rounded, weight: .semibold))
+				.lineLimit(1)
+			Spacer(minLength: 4)
+			_version(app)
+				.font(.system(.caption, design: .rounded, weight: .medium))
+				.monospacedDigit()
+				.lineLimit(1)
+				.layoutPriority(1)
+		}
+	}
+
+	private func _version(_ app: UpdateWidgetSnapshot.App) -> Text {
+		if upToDate {
+			return Text(verbatim: app.localVersion ?? "").foregroundColor(.secondary)
+		}
+		let to = Text(verbatim: app.remoteVersion ?? "").foregroundColor(palette.accent)
+		guard let from = app.localVersion, tileSize != nil else { return to }
+		return Text(verbatim: "\(from) \u{2192} ").foregroundColor(.secondary) + to
+	}
+}
+
 /// App icons tilted around a pivot below them, like a fanned feather.
 private struct _IconFan: View {
 	let apps: [UpdateWidgetSnapshot.App]
@@ -208,9 +356,10 @@ private struct _IconFan: View {
 private struct _AppTile: View {
 	let app: UpdateWidgetSnapshot.App
 	let palette: _Palette
+	var size: CGFloat = _tileSize
 
 	private var _shape: RoundedRectangle {
-		RoundedRectangle(cornerRadius: _tileSize * 0.225, style: .continuous)
+		RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
 	}
 
 	var body: some View {
@@ -221,12 +370,12 @@ private struct _AppTile: View {
 			} else {
 				palette.brand.overlay(
 					Text(verbatim: String(app.name.prefix(1)))
-						.font(.system(size: 20, weight: .bold, design: .rounded))
+						.font(.system(size: size * 0.45, weight: .bold, design: .rounded))
 						.foregroundStyle(.white)
 				)
 			}
 		}
-		.frame(width: _tileSize, height: _tileSize)
+		.frame(width: size, height: size)
 		.clipShape(_shape)
 		.overlay(_shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
 		.shadow(color: palette.shadow.opacity(0.18), radius: 3, y: 1)

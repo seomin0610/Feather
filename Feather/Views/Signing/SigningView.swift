@@ -419,12 +419,17 @@ extension SigningView {
 					Storage.shared.deleteApp(for: app)
 				}
 				
-				if _temporaryOptions.post_installAppAfterSigned || signAndInstall {
-					DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-						NotificationCenter.default.post(name: Notification.Name("Feather.installApp"), object: nil)
+				let shouldInstall = _temporaryOptions.post_installAppAfterSigned || signAndInstall
+
+				withAnimation(.easeOut(duration: 0.15)) { _signingProgress = 1 }
+				DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+					if shouldInstall {
+						DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+							NotificationCenter.default.post(name: Notification.Name("Feather.installApp"), object: nil)
+						}
 					}
+					dismiss()
 				}
-				dismiss()
 			}
 		}
 	}

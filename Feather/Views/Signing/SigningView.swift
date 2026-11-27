@@ -359,6 +359,40 @@ extension SigningView {
 			return
 		}
 
+		let issues = AppCompatibility.issues(
+			for: app,
+			certificate: _selectedCert(),
+			options: _temporaryOptions
+		)
+		let blocking = issues.filter(\.isBlocking)
+
+		if !blocking.isEmpty {
+			UIAlertController.showAlertWithOk(
+				title: .localized("Can't Sign"),
+				message: blocking.map(\.message).joined(separator: "\n\n"),
+				isCancel: true
+			)
+			return
+		}
+
+		if !issues.isEmpty {
+			let signAnyway = UIAlertAction(title: .localized("Sign Anyway"), style: .destructive) { _ in
+				_confirmIdentifierAndSign()
+			}
+			let cancel = UIAlertAction(title: .localized("Cancel"), style: .cancel)
+
+			UIAlertController.showAlert(
+				title: .localized("Before Signing"),
+				message: issues.map(\.message).joined(separator: "\n\n"),
+				actions: [signAnyway, cancel]
+			)
+			return
+		}
+
+		_confirmIdentifierAndSign()
+	}
+
+	private func _confirmIdentifierAndSign() {
 		// Feather must keep its bundle identifier to update itself, so ask before signing with the PPQ suffix
 		if
 			let identifier = app.identifier,

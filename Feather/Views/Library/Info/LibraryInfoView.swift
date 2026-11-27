@@ -26,6 +26,7 @@ struct LibraryInfoView: View {
 				_infoSection(for: app)
 				_sourceSection(for: app)
 				_certSection(for: app)
+				AppInspectorSections(app: app)
 				_bundleSection(for: app)
 				_executableSection(for: app)
 				

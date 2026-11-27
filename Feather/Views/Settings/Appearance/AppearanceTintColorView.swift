@@ -21,7 +21,9 @@ struct AppearanceTintColorView: View {
 		("Clock", 			"#FF9500"),
 		("Peculiar", 		"#4860e8"),
 		("Very Peculiar", 	"#5394F7"),
-		("Emily",			"#e18aab")
+		("Emily",			"#e18aab"),
+		("AltStore",		"#018084"),
+		("Cornflower",		"#5B85F0")
 	]
 	// MARK: Body
 	var body: some View {

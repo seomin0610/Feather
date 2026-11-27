@@ -123,8 +123,8 @@ final class UpdateManager: ObservableObject {
 		}
 	}
 
-	var updateCount: Int {
-		pendingUpdates.count + (featherUpdate == nil ? 0 : 1)
+	func updateCount(showingAppUpdates: Bool) -> Int {
+		(showingAppUpdates ? pendingUpdates.count : 0) + (featherUpdate == nil ? 0 : 1)
 	}
 
 	func download(for update: FeatherUpdate) -> Download? {

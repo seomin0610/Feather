@@ -50,6 +50,39 @@ enum TabEnum: String, CaseIterable, Hashable {
 		]
 	}
 	
+	var isRemovable: Bool {
+		self != .settings
+	}
+	
+	static let maxTabCount = 5
+	
+	static let tabBarStorageKey = "Feather.tabBarTabs"
+	
+	static func tabs(from raw: String) -> [TabEnum] {
+		guard !raw.isEmpty else { return defaultTabs }
+		var tabs: [TabEnum] = []
+		for tab in raw.split(separator: ",").compactMap({ TabEnum(rawValue: String($0)) }) where !tabs.contains(tab) {
+			tabs.append(tab)
+		}
+		if !tabs.contains(.settings) {
+			tabs.append(.settings)
+		}
+		return Array(tabs.prefix(maxTabCount))
+	}
+	
+	static let startTabStorageKey = "Feather.startTab"
+	
+	static func startTab(from raw: String, in tabs: [TabEnum]) -> TabEnum {
+		if let tab = TabEnum(rawValue: raw), tabs.contains(tab) {
+			return tab
+		}
+		return tabs.first ?? .settings
+	}
+	
+	static func storageValue(for tabs: [TabEnum]) -> String {
+		tabs.map(\.rawValue).joined(separator: ",")
+	}
+	
 	static var customizableTabs: [TabEnum] {
 		return [
 			.certificates

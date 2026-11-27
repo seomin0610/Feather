@@ -21,6 +21,9 @@ struct AppearanceView: View {
 	@AppStorage("Feather.shouldChangeIconsBasedOffStyle")
 	private var _shouldChangeIconsBasedOffStyle: Bool = false
 	
+	@AppStorage("Feather.useFilledSymbols")
+	private var _useFilledSymbols: Bool = true
+	
 	@AppStorage("Feather.storeCellAppearance")
 	private var _storeCellAppearance: Int = 0
 	private let _storeCellAppearanceMethods: [(name: String, desc: String)] = [
@@ -50,6 +53,23 @@ struct AppearanceView: View {
 				.pickerStyle(.segmented)
 			}
 			
+			NBSection(.localized("Icons")) {
+				Picker(.localized("Icons"), selection: $_useFilledSymbols) {
+					Text(.localized("Filled")).tag(true)
+					Text(.localized("Outline")).tag(false)
+				}
+				.pickerStyle(.segmented)
+			}
+			
+			Section {
+				NavigationLink(destination: TabBarCustomizationView()) {
+					Label(.localized("Tab Bar"), systemImage: "dock.rectangle")
+				}
+				NavigationLink(destination: AppIconView()) {
+					Label(.localized("App Icon"), systemImage: "app.badge")
+				}
+			}
+
 			NBSection(.localized("Theme")) {
 				AppearanceTintColorView()
 					.listRowInsets(EdgeInsets())

@@ -119,7 +119,7 @@ struct SettingsView: View {
 						Label(.localized("Reset"), systemImage: "trash")
 					}
 				} footer: {
-					Text(.localized("Reset the applications sources, certificates, apps, and general contents."))
+					Text(.localized("Reset the app's sources, certificates, apps, and general contents."))
 				}
 
 				#if DEBUG
@@ -176,7 +176,7 @@ extension SettingsView {
 				}
 			}
             
-			Button(.localized("Submit Feedback"), systemImage: "safari") {
+			Button(.localized("Submit Feedback"), systemImage: "exclamationmark.bubble") {
 				UIApplication.open(URL(string: "\(_githubUrl)/issues/new/choose")!)
 			}
 			Button {
@@ -208,21 +208,21 @@ extension SettingsView {
 			}
 		}
 	}
-
+    
 	@ViewBuilder
 	private func _directories() -> some View {
 		NBSection(.localized("Misc")) {
 			Button(.localized("Open Documents"), systemImage: "folder") {
 				UIApplication.open(URL.documentsDirectory.toSharedDocumentsURL()!)
 			}
-			Button(.localized("Open Archives"), systemImage: "folder") {
+			Button(.localized("Open Archives"), systemImage: "archivebox") {
 				UIApplication.open(FileManager.default.archives.toSharedDocumentsURL()!)
 			}
-			Button(.localized("Open Certificates"), systemImage: "folder") {
+			Button(.localized("Open Certificates"), systemImage: "checkmark.seal") {
 				UIApplication.open(FileManager.default.certificates.toSharedDocumentsURL()!)
 			}
 		} footer: {
-			Text(.localized("All of the apps files are contained in the documents directory, here are some quick links to these."))
+			Text(.localized("All of the app's files are kept in the Documents folder. Here are quick links to them."))
 		}
 	}
 }

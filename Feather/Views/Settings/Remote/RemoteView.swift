@@ -54,7 +54,7 @@ struct RemoteView: View {
 					ForEach(_server.paired) { computer in
 						VStack(alignment: .leading, spacing: 2) {
 							Text(computer.name)
-							Text(verbatim: "\(computer.address) · \(computer.date.formatted(date: .abbreviated, time: .shortened))")
+							Text(verbatim: "\(computer.address), \(computer.date.formatted(date: .abbreviated, time: .shortened))")
 								.font(.footnote)
 								.foregroundStyle(.secondary)
 						}

@@ -56,7 +56,37 @@ final class SigningHandler: NSObject {
 		}
 		_movedAppPath = movedAppURL
 		Logger.misc.info("[\(self._uuid)] Moved Payload to: \(movedAppURL.path)")
+		_makeWritable(movedAppURL)
 		_finishStep(cloned ? "clone" : "copy", progress: 0.05)
+	}
+
+	// zsign opens Mach-Os read-write and silently skips any it can't, leaving them unsigned
+	private func _makeWritable(_ root: URL) {
+		var paths = [root.path]
+		if let fileEnum = _fileManager.enumerator(atPath: root.path) {
+			while let file = fileEnum.nextObject() as? String {
+				paths.append(root.appendingPathComponent(file).path)
+			}
+		}
+
+		var fixed = 0
+		for path in paths {
+			var info = stat()
+			guard
+				lstat(path, &info) == 0,
+				info.st_mode & S_IFMT != S_IFLNK,
+				info.st_mode & S_IWUSR == 0
+			else {
+				continue
+			}
+			if chmod(path, (info.st_mode & 0o7777) | S_IWUSR) == 0 {
+				fixed += 1
+			}
+		}
+
+		if fixed > 0 {
+			Logger.signing.notice("[\(self._uuid, privacy: .public)] made \(fixed) read-only items writable")
+		}
 	}
 	
 	func modify() async throws {

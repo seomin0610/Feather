@@ -63,7 +63,7 @@ struct ServerView: View {
 						LocalCertificateNoticeView()
 					}
 				} footer: {
-					Text(.localized("Fully local installs need Feather's own certificate, which only works for this device's local server. Install the profile, then turn on full trust for \"Feather Local CA\" in Settings > General > About > Certificate Trust Settings. Until then, apps can't be installed with Fully Local."))
+					Text(.localized("Fully Local needs Feather's own certificate. Follow the guide to install and trust it."))
 				}
 			}
 		}

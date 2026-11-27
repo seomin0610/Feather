@@ -22,6 +22,7 @@ struct FeatherApp: App {
 	@State private var _isFeatherPlusMigrationPresenting = Storage.hasFeatherPlusData
 		&& !UserDefaults.standard.bool(forKey: Storage.featherPlusMigrationDeclinedKey)
 	@State private var _isLocalCertificateNoticePresenting = LocalCertificateNoticeView.shouldPresent()
+	@State private var _localCertificateNoticeMode = LocalCertificateNoticeView.presentationMode()
 	
 	var body: some Scene {
 		WindowGroup {
@@ -46,7 +47,7 @@ struct FeatherApp: App {
 				Text(.localized("FeatherPlus data was found. Migrating replaces the current apps, certificates and sources with it and restarts the app."))
 			}
 			.fullScreenCover(isPresented: $_isLocalCertificateNoticePresenting) {
-				LocalCertificateNoticeView()
+				LocalCertificateNoticeView(mode: _localCertificateNoticeMode)
 			}
 			.onReceive(NotificationCenter.default.publisher(for: .heartbeatInvalidHost)) { _ in
 				DispatchQueue.main.async {

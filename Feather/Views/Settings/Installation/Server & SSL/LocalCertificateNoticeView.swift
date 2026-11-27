@@ -6,29 +6,75 @@
 //
 
 import SwiftUI
+import CoreData
 import NimbleExtensions
+import UserNotifications
 
 struct LocalCertificateNoticeView: View {
 	@Environment(\.dismiss) private var _dismiss
 	@Environment(\.scenePhase) private var _scenePhase
 	@AppStorage("Feather.serverMethod") private var _serverMethod: Int = 0
+	@AppStorage(UpdateManager.notifyUpdatesKey) private var _notifyUpdates: Bool = true
 	@State private var _step = 0
 	@State private var _isTrusted = false
 
+	enum Mode {
+		case welcome
+		case changed
+	}
+
+	private enum _Page {
+		case welcome, notifications, method, intro, download, install, trust, finish
+	}
+
+	let mode: Mode
+
+	init(mode: Mode = .changed) {
+		self.mode = mode
+	}
+
 	private static let _shownKey = "Feather.localCertificateNotice.shown"
-	private let _stepCount = 5
+	private static let _welcomeKey = "Feather.localCertificateNotice.welcome"
+
+	private var _pages: [_Page] {
+		switch mode {
+		case .welcome: [.welcome, .notifications, .method, .download, .install, .trust, .finish]
+		case .changed: [.intro, .download, .install, .trust, .finish]
+		}
+	}
+
+	private var _stepCount: Int { _pages.count }
 
 	static func shouldPresent() -> Bool {
 		!UserDefaults.standard.bool(forKey: _shownKey)
 	}
 
+	static func presentationMode() -> Mode {
+		if UserDefaults.standard.bool(forKey: _welcomeKey) {
+			return .welcome
+		}
+
+		let context = Storage.shared.context
+		let requests: [NSFetchRequest<NSFetchRequestResult>] = [
+			AltSource.fetchRequest(),
+			Imported.fetchRequest(),
+			Signed.fetchRequest(),
+			CertificatePair.fetchRequest()
+		]
+		let isEmpty = requests.allSatisfy { ((try? context.count(for: $0)) ?? 0) == 0 }
+
+		return isEmpty ? .welcome : .changed
+	}
+
 	/// Background launches build the app too, so it only counts once it's on screen.
 	private static func _markShown() {
 		UserDefaults.standard.set(true, forKey: _shownKey)
+		UserDefaults.standard.removeObject(forKey: _welcomeKey)
 	}
 
 	static func resetShown() {
 		UserDefaults.standard.removeObject(forKey: _shownKey)
+		UserDefaults.standard.set(true, forKey: _welcomeKey)
 	}
 
 	var body: some View {
@@ -37,15 +83,19 @@ struct LocalCertificateNoticeView: View {
 				.padding(.horizontal, 16)
 				.padding(.top, 8)
 
-			TabView(selection: $_step) {
-				_intro().tag(0)
-				_download().tag(1)
-				_install().tag(2)
-				_trust().tag(3)
-				_finish().tag(4)
+			// TabView's page style can keep showing a page other than its selection after a trip to Settings
+			GeometryReader { proxy in
+				HStack(spacing: 0) {
+					ForEach(_pages.indices, id: \.self) { index in
+						_view(for: _pages[index])
+							.frame(width: proxy.size.width, height: proxy.size.height)
+							.allowsHitTesting(index == _step)
+							.accessibilityHidden(index != _step)
+					}
+				}
+				.offset(x: -CGFloat(_step) * proxy.size.width)
+				.animation(.easeInOut(duration: 0.25), value: _step)
 			}
-			.tabViewStyle(.page(indexDisplayMode: .never))
-			.animation(.easeInOut(duration: 0.25), value: _step)
 		}
 		.background(Color(uiColor: .systemBackground).ignoresSafeArea())
 		.task {
@@ -85,11 +135,104 @@ struct LocalCertificateNoticeView: View {
 
 extension LocalCertificateNoticeView {
 	@ViewBuilder
+	private func _view(for page: _Page) -> some View {
+		switch page {
+		case .welcome: _welcome()
+		case .notifications: _notifications()
+		case .method: _method()
+		case .intro: _intro()
+		case .download: _download()
+		case .install: _install()
+		case .trust: _trust()
+		case .finish: _finish()
+		}
+	}
+
+	@ViewBuilder
+	private func _welcome() -> some View {
+		_page(
+			icon: { FRAppIconView(size: 96) },
+			title: .localized("Welcome to Feather"),
+			message: .localized("Sign and install apps right on your device."),
+			content: {
+				VStack(alignment: .leading, spacing: 18) {
+					_feature("signature", .localized("Sign apps"), .localized("Sign IPAs with your own certificate and tweak them before installing."))
+					_feature("square.grid.2x2", .localized("Browse sources"), .localized("Add repositories to find apps and get their updates."))
+					_feature("arrow.down.app", .localized("Install on device"), .localized("Install apps without a computer."))
+				}
+				.padding(.top, 8)
+			},
+			actions: {
+				_primary(.localized("Continue"), action: _next)
+			}
+		)
+	}
+
+	@ViewBuilder
+	private func _notifications() -> some View {
+		_page(
+			icon: { _symbol("bell.badge.fill") },
+			title: .localized("Stay Up to Date"),
+			message: .localized("Feather can let you know about new things, even when it's closed."),
+			content: {
+				VStack(alignment: .leading, spacing: 18) {
+					_feature("arrow.down.app", .localized("App updates"), .localized("When your apps or Feather itself have a new version."))
+					_feature("newspaper", .localized("Source news"), .localized("When a source you added posts news it wants you to see."))
+				}
+				.padding(.top, 8)
+			},
+			actions: {
+				_primary(.localized("Turn On Notifications")) {
+					UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+						DispatchQueue.main.async {
+							_notifyUpdates = granted
+							_next()
+						}
+					}
+				}
+				_secondary(.localized("Not Now")) {
+					_notifyUpdates = false
+					_next()
+				}
+			}
+		)
+	}
+
+	@ViewBuilder
+	private func _method() -> some View {
+		_page(
+			icon: { _symbol("server.rack") },
+			title: .localized("Choose How to Install"),
+			message: .localized("You can change this anytime in Settings › Installation."),
+			content: {
+				_option(
+					"iphone",
+					.localized("Fully Local"),
+					.localized("Installs entirely on this device. Needs a certificate Feather makes, set up once in the next steps."),
+					badge: .localized("Recommended"),
+					isSelected: _serverMethod == 0
+				) { _serverMethod = 0 }
+				_option(
+					"globe",
+					.localized("Semi Local"),
+					.localized("No certificate needed, but each install goes through an outside server."),
+					isSelected: _serverMethod == 1
+				) { _serverMethod = 1 }
+			},
+			actions: {
+				_primary(.localized("Continue")) {
+					_step = _serverMethod == 1 ? _stepCount - 1 : _step + 1
+				}
+			}
+		)
+	}
+
+	@ViewBuilder
 	private func _intro() -> some View {
 		_page(
 			icon: { FRAppIconView(size: 96) },
 			title: .localized("Installing Has Changed"),
-			message: .localized("backloop.dev has shut down. To keep installing fully on this device, Feather now uses a certificate it makes itself."),
+			message: .localized("To keep installing fully on this device, Feather now uses a certificate it makes itself."),
 			content: {
 				VStack(alignment: .leading, spacing: 18) {
 					_feature("iphone", .localized("Made on this device"), .localized("It only works for Feather's own server on this device."))
@@ -183,6 +326,23 @@ extension LocalCertificateNoticeView {
 
 	@ViewBuilder
 	private func _finish() -> some View {
+		if mode == .welcome, _serverMethod == 1 {
+			_page(
+				icon: { _symbol("checkmark.seal.fill", tint: .green) },
+				title: .localized("All Set"),
+				message: .localized("Apps will install with Semi Local. You can switch to Fully Local in Settings › Installation."),
+				content: { EmptyView() },
+				actions: {
+					_primary(.localized("Get Started")) { _dismiss() }
+				}
+			)
+		} else {
+			_finishLocal()
+		}
+	}
+
+	@ViewBuilder
+	private func _finishLocal() -> some View {
 		_page(
 			icon: { _symbol(_isTrusted ? "checkmark.seal.fill" : "clock.fill", tint: _isTrusted ? .green : .secondary) },
 			title: _isTrusted ? .localized("All Set") : .localized("Set It Up Anytime"),
@@ -191,7 +351,10 @@ extension LocalCertificateNoticeView {
 				: .localized("Until then, Fully Local can't install apps. You can finish setup or switch to Semi Local in Settings › Installation."),
 			content: { EmptyView() },
 			actions: {
-				_primary(.localized("Done")) { _dismiss() }
+				_primary(mode == .welcome ? .localized("Get Started") : .localized("Done")) {
+					if _isTrusted { _serverMethod = 0 }
+					_dismiss()
+				}
 			}
 		)
 	}
@@ -214,6 +377,8 @@ extension LocalCertificateNoticeView {
 				Text(title)
 					.font(.system(size: 28, weight: .bold))
 					.multilineTextAlignment(.center)
+					.lineLimit(1)
+					.minimumScaleFactor(0.6)
 
 				Text(message)
 					.font(.subheadline)
@@ -231,8 +396,17 @@ extension LocalCertificateNoticeView {
 
 			Spacer()
 
-			VStack(spacing: 12) {
-				actions()
+			ZStack(alignment: .top) {
+				VStack(spacing: 12) {
+					_primary(" ") {}
+					_secondary(" ") {}
+				}
+				.hidden()
+				.accessibilityHidden(true)
+
+				VStack(spacing: 12) {
+					actions()
+				}
 			}
 			.frame(maxWidth: 420)
 			.padding(.horizontal, 24)
@@ -270,6 +444,58 @@ extension LocalCertificateNoticeView {
 					.fixedSize(horizontal: false, vertical: true)
 			}
 		}
+	}
+
+	private func _option(
+		_ symbol: String,
+		_ title: String,
+		_ detail: String,
+		badge: String? = nil,
+		isSelected: Bool,
+		action: @escaping () -> Void
+	) -> some View {
+		Button(action: action) {
+			HStack(alignment: .top, spacing: 14) {
+				Image(systemName: symbol)
+					.font(.system(size: 22))
+					.foregroundStyle(Color.accentColor)
+					.frame(width: 32, height: 32)
+
+				VStack(alignment: .leading, spacing: 4) {
+					HStack(spacing: 6) {
+						Text(title)
+							.font(.headline)
+						if let badge {
+							Text(badge)
+								.font(.caption2.bold())
+								.foregroundStyle(Color.accentColor)
+								.padding(.horizontal, 6)
+								.padding(.vertical, 2)
+								.background(Color.accentColor.opacity(0.15), in: Capsule())
+						}
+					}
+					Text(detail)
+						.font(.footnote)
+						.foregroundStyle(.secondary)
+						.multilineTextAlignment(.leading)
+						.fixedSize(horizontal: false, vertical: true)
+				}
+
+				Spacer(minLength: 0)
+
+				Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+					.font(.system(size: 22))
+					.foregroundStyle(isSelected ? Color.accentColor : Color.secondary.opacity(0.5))
+			}
+			.foregroundStyle(.primary)
+			.padding(14)
+			.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+			.overlay(
+				RoundedRectangle(cornerRadius: 14, style: .continuous)
+					.strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2)
+			)
+		}
+		.buttonStyle(.plain)
 	}
 
 	private func _primary(_ title: String, isEnabled: Bool = true, action: @escaping () -> Void) -> some View {

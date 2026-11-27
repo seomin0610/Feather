@@ -37,7 +37,7 @@ struct CertificatesAddView: View {
 						_isImportingMobileProvisionPresenting = true
 					}
 				}
-				NBSection(.localized("Password")) {
+				NBSection(.localized("Certificate Password")) {
 					SecureField(.localized("Enter Password"), text: $_p12Password)
 				} footer: {
 					Text(.localized("Enter the password associated with the private key. Leave it blank if theres no password required."))

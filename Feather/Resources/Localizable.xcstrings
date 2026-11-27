@@ -850,7 +850,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@에 대하여"
+            "value" : "%@ 정보"
           }
         },
         "pl" : {
@@ -1183,7 +1183,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "소스에 추가"
+            "value" : "저장소에 추가"
           }
         }
       }
@@ -1507,7 +1507,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "모든 앱 파일은 문서 폴더에 포함되어 있으며, 다음은 해당 폴더로 빠르게 갈 수 있는 링크들 입니다."
+            "value" : "모든 앱 파일은 문서 폴더에 포함되어 있으며, 다음은 해당 폴더로 빠르게 갈 수 있는 링크입니다."
           }
         },
         "pl" : {
@@ -2698,7 +2698,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "잘못된 비밀번호"
+            "value" : "잘못된 암호"
           }
         },
         "pl" : {
@@ -2797,7 +2797,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " 최고"
+            "value" : "최대"
           }
         },
         "pl" : {
@@ -2927,7 +2927,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "소스 둘러보기"
+            "value" : "저장소 둘러보기"
           }
         }
       }
@@ -3101,7 +3101,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기본적으로 앱의 현지화된 제목은 변경되지 않지만, 이 옵션을 선택하면 기본 설정이 무시됩니다."
+            "value" : "기본적으로 앱 이름을 바꿔도 현지화된 이름은 그대로 두지만, 이 옵션을 켜면 현지화된 이름도 함께 바꿉니다."
           }
         },
         "pl" : {
@@ -4633,7 +4633,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기기 터널에 연결할 수 없습니다. LocalDevVPN과 Wi-Fi(또는 비행기 모드)를 켜고 다시 시도하세요. (%@)"
+            "value" : "기기 터널에 연결할 수 없습니다. LocalDevVPN과 Wi-Fi(또는 에어플레인 모드)를 켜고 다시 시도하세요. (%@)"
           }
         }
       }
@@ -4823,7 +4823,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "맟춤 테마 색상"
+            "value" : "맞춤 테마 색상"
           }
         },
         "pl" : {
@@ -5118,7 +5118,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "날짜 추가됨"
+            "value" : "추가한 날짜"
           }
         },
         "pl" : {
@@ -6034,7 +6034,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "인증서를 외부 앱으로 내보내시겠습니까? 해당 앱은 귀하의 인증서를 사용하여 앱에 서명할 수 있게 됩니다."
+            "value" : "인증서를 외부 앱으로 내보내시겠습니까? 해당 앱은 이 인증서를 사용하여 앱에 서명할 수 있게 됩니다."
           }
         },
         "pl" : {
@@ -6242,7 +6242,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "프로파일 받기"
+            "value" : "프로필 받기"
           }
         }
       }
@@ -6570,7 +6570,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "역동적 아이콘"
+            "value" : "동적 아이콘"
           }
         },
         "pl" : {
@@ -6727,7 +6727,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "어떤 보호 기능을 활성화하든, 서명하는 앱의 번들 식별자에 임의의 문자열이 추가됩니다. 이는 사용자의 Apple 계정이 Apple 측에서 의심 대상으로 표시되지 않도록 하기 위함입니다. 하지만 서명 서비스를 이용할 경우에는 이 사항을 무시해도 됩니다."
+            "value" : "보호 기능을 켜면 서명하는 앱의 번들 식별자에 임의의 문자열이 추가됩니다. 이는 사용자의 Apple 계정이 Apple 측에서 의심 대상으로 표시되지 않도록 하기 위함입니다. 하지만 서명 서비스를 이용할 경우에는 이 사항을 무시해도 됩니다."
           }
         },
         "pl" : {
@@ -6970,7 +6970,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "검증을 시작하려면 URL를 입력하세요."
+            "value" : "검증을 시작하려면 URL을 입력하세요."
           }
         },
         "pl" : {
@@ -7053,7 +7053,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "비밀번호를 입력하세요"
+            "value" : "암호를 입력하세요"
           }
         },
         "pl" : {
@@ -7235,7 +7235,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "개인 키에 설정된 비밀번호를 입력하세요. 비밀번호가 필요하지 않은 경우에는 비워 두세요."
+            "value" : "개인 키에 설정된 암호를 입력하세요. 암호가 필요하지 않은 경우에는 비워 두세요."
           }
         },
         "pl" : {
@@ -7599,7 +7599,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "실험"
+            "value" : "실험적 기능"
           }
         },
         "pl" : {
@@ -8134,7 +8134,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "디크립트 헬퍼를 삭제하지 못했습니다: %@"
+            "value" : "DecryptHelper를 삭제하지 못했습니다: %@"
           }
         }
       }
@@ -8910,7 +8910,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "프레임워크 & 플러그인"
+            "value" : "프레임워크 및 플러그인"
           }
         },
         "pl" : {
@@ -9059,7 +9059,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "완전한 로컬로 설치하려면 Feather 자체 인증서가 필요합니다. 프로파일을 설치한 뒤 설정 > 일반 > 정보 > 인증서 신뢰 설정에서 \"Feather Local CA\"의 완전한 신뢰를 켜거나, 설치 설정에서 부분 로컬로 바꾸세요."
+            "value" : "완전한 로컬로 설치하려면 Feather 자체 인증서가 필요합니다. 프로필을 설치한 뒤 설정 > 일반 > 정보 > 인증서 신뢰 설정에서 \"Feather Local CA\"의 완전한 신뢰를 켜거나, 설치 설정에서 부분 로컬로 바꾸세요."
           }
         }
       }
@@ -9171,7 +9171,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기본"
+            "value" : "일반"
           }
         },
         "pl" : {
@@ -10021,7 +10021,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "도움"
+            "value" : "도움말"
           }
         },
         "pl" : {
@@ -10092,7 +10092,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "숨겨진"
+            "value" : "숨김"
           }
         },
         "pl" : {
@@ -11327,7 +11327,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "확장 기능에 주입"
+            "value" : "확장 프로그램에 주입"
           }
         },
         "pl" : {
@@ -11608,7 +11608,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "프로파일을 설치하고 신뢰하면 끝입니다. Feather를 다시 설치해도 유지됩니다."
+            "value" : "프로필을 설치하고 신뢰하면 끝입니다. Feather를 다시 설치해도 유지됩니다."
           }
         }
       }
@@ -11695,7 +11695,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "인증서 프로파일 설치"
+            "value" : "인증서 프로필 설치"
           }
         }
       }
@@ -11840,7 +11840,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "프로파일 설치"
+            "value" : "프로필 설치"
           }
         }
       }
@@ -14364,7 +14364,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "페어링 파일을 찾을 수 없습니다, 불러와 주세요."
+            "value" : "페어링 파일이 없습니다. 가져와 주세요."
           }
         },
         "pl" : {
@@ -16030,6 +16030,95 @@
         }
       }
     },
+    "Certificate Password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلمة المرور"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heslo"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraseña"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kata Sandi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "암호"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasło"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parola"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mật khẩu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码"
+          }
+        }
+      }
+    },
     "Paste from Clipboard" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16254,7 +16343,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "비밀번호를 확인하고 다시 시도해 주세요."
+            "value" : "암호를 확인하고 다시 시도해 주세요."
           }
         },
         "pl" : {
@@ -16341,7 +16430,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "설정에서 유요한 인증서를 불러와 주세요."
+            "value" : "설정에서 유효한 인증서를 가져와 주세요."
           }
         },
         "pl" : {
@@ -16942,7 +17031,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "속성"
+            "value" : "서명 옵션"
           }
         },
         "pl" : {
@@ -17369,7 +17458,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "준비"
+            "value" : "준비됨"
           }
         },
         "pl" : {
@@ -17681,7 +17770,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "소스에서 제거"
+            "value" : "저장소에서 제거"
           }
         }
       }
@@ -17893,7 +17982,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "URL 스키마 제거"
+            "value" : "URL 스킴 제거"
           }
         },
         "pl" : {
@@ -19451,7 +19540,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "리보크"
+            "value" : "리보크됨"
           }
         },
         "pl" : {
@@ -19526,7 +19615,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Safari가 열리고 구성 프로파일 다운로드를 묻습니다. 허용을 누르세요."
+            "value" : "Safari가 열리고 구성 프로필 다운로드를 묻습니다. 허용을 누르세요."
           }
         }
       }
@@ -20237,7 +20326,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Manifest 보내는 중"
+            "value" : "매니페스트 보내는 중"
           }
         },
         "pl" : {
@@ -20414,7 +20503,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "서버 (추천):\n로컬에 호스팅된 서버와 itms-services://를 사용하여 애플리케이션을 설치합니다.\n\nIDevice (고급):\nVPN과 페어링 파일을 사용합니다. AFC에 데이터를 기록하고 수동으로 installd를 호출하며, 콜백을 통해 설치 진행 상황을 모니터링합니다.\n장점: 매우 안정적이며, SSL 인증서나 외부 호스팅 서버가 필요하지 않습니다. 오히려 컴퓨터와 비슷한 방식으로 작동합니다."
+            "value" : "서버 (권장):\n로컬에 호스팅된 서버와 itms-services://를 사용하여 애플리케이션을 설치합니다.\n\nIDevice (고급):\nVPN과 페어링 파일을 사용합니다. AFC에 데이터를 기록하고 수동으로 installd를 호출하며, 콜백을 통해 설치 진행 상황을 모니터링합니다.\n장점: 매우 안정적이며, SSL 인증서나 외부 호스팅 서버가 필요하지 않습니다. 컴퓨터로 설치할 때와 비슷하게 작동합니다."
           }
         },
         "pl" : {
@@ -21335,7 +21424,84 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "서명중"
+            "value" : "서명 중"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podpisywanie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İmzalama"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ký"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "签名"
+          }
+        }
+      }
+    },
+    "Signing Section" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التوقيع"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podpis"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signierung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signature"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menandatangani"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmando"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서명"
           }
         },
         "pl" : {
@@ -21711,7 +21877,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "소스 뉴스"
+            "value" : "저장소 뉴스"
           }
         }
       }
@@ -21948,7 +22114,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "속도"
+            "value" : "빠르게"
           }
         },
         "pl" : {
@@ -22577,7 +22743,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "뒤로 가기"
+            "value" : "서버로 되돌리기"
           }
         },
         "pl" : {
@@ -22908,7 +23074,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "데이터베이스에는 앱, 인증서, 소스 목록이 들어 있습니다. 인증서 파일은 서명에 쓰는 .p12와 .mobileprovision 파일이며, 포함하지 않으면 복원된 인증서는 제거됩니다."
+            "value" : "데이터베이스에는 앱, 인증서, 저장소 목록이 들어 있습니다. 인증서 파일은 서명에 쓰는 .p12와 .mobileprovision 파일이며, 포함하지 않으면 복원된 인증서는 제거됩니다."
           }
         }
       }
@@ -23075,7 +23241,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "선택한 인증서가 폐기되었습니다."
+            "value" : "선택한 인증서가 리보크되었습니다."
           }
         }
       }
@@ -23998,7 +24164,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시트 표시를 토글하면 파일에 내보낸 후 공유 시트가 표시됩니다."
+            "value" : "이 옵션을 켜면 파일로 내보낸 뒤 공유 시트가 표시됩니다."
           }
         },
         "pl" : {
@@ -24411,7 +24577,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "알수없음"
+            "value" : "알 수 없음"
           }
         },
         "pl" : {
@@ -25398,7 +25564,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "추가한 소스가 알리고 싶은 뉴스를 올리면 알려드립니다."
+            "value" : "추가한 저장소가 알리고 싶은 뉴스를 올리면 알려드립니다."
           }
         }
       }
@@ -25534,7 +25700,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "`%@`을(를) 자체적으로 업데이트할 수 없습니다. 다른 도구를 사용해 업데이트해 주세요.\n"
+            "value" : "‘%@’을(를) 자체적으로 업데이트할 수 없습니다. 다른 도구를 사용해 업데이트해 주세요."
           }
         },
         "pl" : {
@@ -25674,7 +25840,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "페어링 파일이 올바르지 않거나 기기와 호환되지 않습니다. 유효한 페어링 파일을 가져와 주세요.\n"
+            "value" : "페어링 파일이 올바르지 않거나 기기와 호환되지 않습니다. 유효한 페어링 파일을 가져와 주세요."
           }
         },
         "pl" : {

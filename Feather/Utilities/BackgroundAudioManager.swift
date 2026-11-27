@@ -16,6 +16,8 @@ class BackgroundAudioManager {
 	private var _holders: Set<String> = []
 
 	private init() {
+		try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
+
 		let silence = AVAudioSourceNode { _, _, frameCount, audioBufferList -> OSStatus in
 			let ablPointer = UnsafeMutableAudioBufferListPointer(audioBufferList)
 			for buffer in ablPointer {
@@ -65,7 +67,7 @@ class BackgroundAudioManager {
 		guard _holders.isEmpty else { return }
 
 		_engine.stop()
-		try? AVAudioSession.sharedInstance().setActive(false)
+		try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
 	}
 
 	private func _resume() {
@@ -81,7 +83,10 @@ class BackgroundAudioManager {
 
 		do {
 			let session = AVAudioSession.sharedInstance()
-			try session.setCategory(.playback, options: [.mixWithOthers])
+			// re-applying an identical category reconfigures the session, which can blip other apps' audio
+			if session.category != .playback || !session.categoryOptions.contains(.mixWithOthers) {
+				try session.setCategory(.playback, options: [.mixWithOthers])
+			}
 			try session.setActive(true)
 			try _engine.start()
 		} catch {

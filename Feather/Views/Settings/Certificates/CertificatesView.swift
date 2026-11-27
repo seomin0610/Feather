@@ -17,6 +17,7 @@ struct CertificatesView: View {
 	@State private var _isSelectedInfoPresenting: CertificatePair?
 	@State private var _certToRename: CertificatePair?
 	@State private var _newNickname: String = ""
+	@State private var _certToDelete: CertificatePair?
 
 	// MARK: Fetch
 	@FetchRequest(
@@ -45,20 +46,34 @@ struct CertificatesView: View {
 		.navigationTitle(.localized("Certificates"))
 		.overlay {
 			if _certificates.isEmpty {
-				if #available(iOS 17, *) {
-					ContentUnavailableView {
-						Label(.localized("No Certificates"), systemImage: "questionmark.folder.fill")
-					} description: {
-						Text(.localized("Get started signing by importing your first certificate."))
-					} actions: {
-						Button {
-							_isAddingPresenting = true
-						} label: {
-							NBButton(.localized("Import"), style: .text)
-						}
+				FREmptyStateView(
+					.localized("No Certificates"),
+					systemImage: "questionmark.folder.fill",
+					description: .localized("Get started signing by importing your first certificate.")
+				) {
+					Button {
+						_isAddingPresenting = true
+					} label: {
+						NBButton(.localized("Import"), style: .text)
 					}
 				}
 			}
+		}
+		.confirmationDialog(
+			_certToDelete?.nickname.map { String.localized("Delete %@?", arguments: $0) } ?? String.localized("Delete Certificate?"),
+			isPresented: Binding(
+				get: { _certToDelete != nil },
+				set: { if !$0 { _certToDelete = nil } }
+			),
+			titleVisibility: .visible,
+			presenting: _certToDelete
+		) { cert in
+			Button(.localized("Delete"), role: .destructive) {
+				Storage.shared.deleteCertificate(for: cert)
+			}
+			Button(.localized("Cancel"), role: .cancel) {}
+		} message: { _ in
+			Text(.localized("The certificate files will be removed. You'll need the original .p12 and provisioning profile to add it again."))
 		}
 		.toolbar {
 			if _bindingSelectedCert == nil {
@@ -136,7 +151,7 @@ extension CertificatesView {
 	@ViewBuilder
 	private func _actions(for cert: CertificatePair) -> some View {
 		Button(.localized("Delete"), systemImage: "trash", role: .destructive) {
-			Storage.shared.deleteCertificate(for: cert)
+			_certToDelete = cert
 		}
 	}
 	

@@ -141,29 +141,53 @@ final class UpdateManager: ObservableObject {
 	}
 
 	static let deleteAfterSelfUpdateKey = "Feather.deleteSelfUpdateFromLibrary"
-	private static let _selfUpdateFromVersionKey = "Feather.selfUpdate.fromVersion"
-	private var _isAskingToDeleteSelfUpdate = false
+	private static let _lastLaunchedVersionKey = "Feather.selfUpdate.lastLaunchedVersion"
+	private static let _legacySelfUpdateFromVersionKey = "Feather.selfUpdate.fromVersion"
+	private var _isCleaningUpAfterSelfUpdate = false
 
 	private var _runningVersion: String? {
 		Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
 	}
 
-	/// Remembers the running version, so the next launch can tell whether Feather was replaced.
-	func markSelfUpdateStarted() {
-		UserDefaults.standard.set(_runningVersion, forKey: Self._selfUpdateFromVersionKey)
-	}
-
-	/// After Feather updated itself, deletes its copies from the library when "Delete Feather After Updating" is enabled, asking the first time.
 	func cleanUpAfterSelfUpdateIfNeeded() async {
 		let defaults = UserDefaults.standard
-		guard
-			let fromVersion = defaults.string(forKey: Self._selfUpdateFromVersionKey),
-			fromVersion != _runningVersion,
-			!_isAskingToDeleteSelfUpdate
-		else {
+		guard let runningVersion = _runningVersion, !_isCleaningUpAfterSelfUpdate else { return }
+
+		let lastVersion = defaults.string(forKey: Self._lastLaunchedVersionKey)
+			?? defaults.string(forKey: Self._legacySelfUpdateFromVersionKey)
+
+		func finish() {
+			defaults.set(runningVersion, forKey: Self._lastLaunchedVersionKey)
+			defaults.removeObject(forKey: Self._legacySelfUpdateFromVersionKey)
+		}
+
+		guard let lastVersion, lastVersion != runningVersion else {
+			finish()
 			return
 		}
 
+		_isCleaningUpAfterSelfUpdate = true
+		defer { _isCleaningUpAfterSelfUpdate = false }
+
+		let apps = _featherCopiesInLibrary()
+		guard !apps.isEmpty else {
+			finish()
+			return
+		}
+
+		var shouldDelete = defaults.object(forKey: Self.deleteAfterSelfUpdateKey) as? Bool
+		if shouldDelete == nil {
+			guard let answer = await _askToDeleteSelfUpdate() else { return }
+			shouldDelete = answer
+			defaults.set(answer, forKey: Self.deleteAfterSelfUpdateKey)
+		}
+
+		finish()
+		guard shouldDelete == true else { return }
+		apps.forEach(Storage.shared.deleteApp(for:))
+	}
+
+	private func _featherCopiesInLibrary() -> [AppInfoPresentable] {
 		let repositoryURL = _normalizedSourceURL(FeatherUpdate.repositoryURL)
 		let uuids = Set(Storage.shared.getSourceMetadata().compactMap { metadata -> String? in
 			guard
@@ -174,45 +198,56 @@ final class UpdateManager: ObservableObject {
 			}
 			return metadata.appUUID
 		})
+		let identifier = Bundle.main.bundleIdentifier ?? ""
+		let predicate = NSPredicate(format: "uuid IN %@ OR identifier == %@", uuids, identifier)
 
 		let context = Storage.shared.context
 		let signedRequest: NSFetchRequest<Signed> = Signed.fetchRequest()
-		signedRequest.predicate = NSPredicate(format: "uuid IN %@", uuids)
+		signedRequest.predicate = predicate
 		let importedRequest: NSFetchRequest<Imported> = Imported.fetchRequest()
-		importedRequest.predicate = NSPredicate(format: "uuid IN %@", uuids)
-		let apps: [AppInfoPresentable] =
-			((try? context.fetch(signedRequest)) ?? []) +
-			((try? context.fetch(importedRequest)) ?? [])
+		importedRequest.predicate = predicate
+		return ((try? context.fetch(signedRequest)) ?? []) + ((try? context.fetch(importedRequest)) ?? [])
+	}
 
-		guard !apps.isEmpty else {
-			defaults.removeObject(forKey: Self._selfUpdateFromVersionKey)
-			return
+	private func _askToDeleteSelfUpdate() async -> Bool? {
+		var presenter: UIViewController?
+		for _ in 0..<20 {
+			if
+				UIApplication.shared.applicationState == .active,
+				let top = UIApplication.topViewController(),
+				!(top is UIAlertController),
+				top.transitionCoordinator == nil,
+				!top.isBeingPresented,
+				!top.isBeingDismissed
+			{
+				presenter = top
+				break
+			}
+			try? await Task.sleep(nanoseconds: 500_000_000)
 		}
+		guard let presenter else { return nil }
 
-		var shouldDelete = defaults.object(forKey: Self.deleteAfterSelfUpdateKey) as? Bool
-		if shouldDelete == nil {
-			guard let presenter = UIApplication.topViewController() else { return }
-			_isAskingToDeleteSelfUpdate = true
-
-			shouldDelete = await withCheckedContinuation { continuation in
-				UIAlertController.showAlert(
-					presenter,
-					title: .localized("Delete Feather from Library?"),
-					message: .localized("Feather was updated. Its copies in your library can be deleted after every update. You can change this later in Archive & Compression settings."),
-					actions: [
-						UIAlertAction(title: .localized("Keep"), style: .cancel) { _ in continuation.resume(returning: false) },
-						UIAlertAction(title: .localized("Delete"), style: .destructive) { _ in continuation.resume(returning: true) }
-					]
-				)
+		return await withCheckedContinuation { continuation in
+			var didResume = false
+			func resume(_ value: Bool?) {
+				guard !didResume else { return }
+				didResume = true
+				continuation.resume(returning: value)
 			}
 
-			_isAskingToDeleteSelfUpdate = false
-			defaults.set(shouldDelete, forKey: Self.deleteAfterSelfUpdateKey)
-		}
+			let alert = UIAlertController(
+				title: .localized("Delete Feather from Library?"),
+				message: .localized("Feather was updated. Its copies in your library can be deleted after every update. You can change this later in Archive & Compression settings."),
+				preferredStyle: .alert
+			)
+			alert.addAction(UIAlertAction(title: .localized("Keep"), style: .cancel) { _ in resume(false) })
+			alert.addAction(UIAlertAction(title: .localized("Delete"), style: .destructive) { _ in resume(true) })
 
-		defaults.removeObject(forKey: Self._selfUpdateFromVersionKey)
-		guard shouldDelete == true else { return }
-		apps.forEach(Storage.shared.deleteApp(for:))
+			presenter.present(alert, animated: true)
+			DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+				if alert.presentingViewController == nil { resume(nil) }
+			}
+		}
 	}
 
 	private func _findFeatherUpdate() async -> FeatherUpdate? {

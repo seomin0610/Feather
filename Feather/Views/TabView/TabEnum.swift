@@ -13,6 +13,7 @@ enum TabEnum: String, CaseIterable, Hashable {
 	case library
 	case settings
 	case certificates
+	case appStore
 	
 	var title: String {
 		switch self {
@@ -20,6 +21,7 @@ enum TabEnum: String, CaseIterable, Hashable {
 		case .library: 		return .localized("Library")
 		case .settings: 	return .localized("Settings")
 		case .certificates:	return .localized("Certificates")
+		case .appStore:		return .localized("App Store")
 		}
 	}
 	
@@ -29,6 +31,7 @@ enum TabEnum: String, CaseIterable, Hashable {
 		case .library: 		return "square.grid.2x2"
 		case .settings: 	return "gearshape.2"
 		case .certificates: return "person.text.rectangle"
+		case .appStore: 	return "arrow.down.app"
 		}
 	}
 	
@@ -39,6 +42,7 @@ enum TabEnum: String, CaseIterable, Hashable {
 		case .library: LibraryView()
 		case .settings: SettingsView()
 		case .certificates: NBNavigationView(.localized("Certificates")) { CertificatesView() }
+		case .appStore: NavigationStack { StoreAccessView() }
 		}
 	}
 	
@@ -85,7 +89,8 @@ enum TabEnum: String, CaseIterable, Hashable {
 	
 	static var customizableTabs: [TabEnum] {
 		return [
-			.certificates
+			.certificates,
+			.appStore
 		]
 	}
 }

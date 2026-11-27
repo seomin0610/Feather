@@ -4,3 +4,8 @@
 
 #include "MachOUtils.h"
 #include "iconPoc.h"
+
+#include <unicorn/unicorn.h>
+#include "UnicornShim.h"
+
+#include <bzlib.h>

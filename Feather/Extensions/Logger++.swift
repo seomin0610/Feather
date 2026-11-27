@@ -33,4 +33,6 @@ extension Logger {
 		try text.write(to: url, atomically: true, encoding: .utf8)
 		return url
 	}
+
+	static let sapMachine = Logger(subsystem: subsystem, category: "SAPMachine")
 }

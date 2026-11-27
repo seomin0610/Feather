@@ -14,7 +14,8 @@ struct LibraryView: View {
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 	@StateObject var downloadManager = DownloadManager.shared
 	@StateObject var updateManager = UpdateManager.shared
-	
+	@AppStorage(UpdateManager.showAvailableUpdatesKey) private var _showAvailableUpdates: Bool = true
+
 	@State private var _selectedInfoAppPresenting: AnyApp?
 	@State private var _selectedSigningAppPresenting: AnyApp?
 	@State private var _selectedInstallAppPresenting: AnyApp?
@@ -88,12 +89,14 @@ struct LibraryView: View {
 							LibraryUpdateCellView(featherUpdate: featherUpdate)
 						}
 
-						ForEach(_pendingUpdates) { update in
-							LibraryUpdateCellView(update: update, app: _app(for: update))
+						if _showAvailableUpdates {
+							ForEach(_pendingUpdates) { update in
+								LibraryUpdateCellView(update: update, app: _app(for: update))
+							}
 						}
 					} header: {
 						HStack(alignment: .center, spacing: 4) {
-							Text(.localized("Available Updates"))
+							Text(_showAvailableUpdates ? .localized("Available Updates") : .localized("Feather Update Available"))
 								.fontWeight(.bold)
 								.font(.title2)
 								.foregroundStyle(.primary)
@@ -421,7 +424,7 @@ extension LibraryView {
 	}
 
 	private var _updateCount: Int {
-		_pendingUpdates.count + (updateManager.featherUpdate == nil ? 0 : 1)
+		(_showAvailableUpdates ? _pendingUpdates.count : 0) + (updateManager.featherUpdate == nil ? 0 : 1)
 	}
 
 	private func _app(for update: AppUpdate) -> AppInfoPresentable? {

@@ -8,6 +8,7 @@
 import SwiftUI
 import Zip
 import NimbleViews
+import UserNotifications
 
 // MARK: - View
 struct ArchiveView: View {
@@ -17,6 +18,8 @@ struct ArchiveView: View {
 	@AppStorage("Feather.replaceAppsOnUpdate.sameVersion") private var _replaceSameVersion: Bool = true
 	@AppStorage("Feather.replaceAppsOnUpdate.signed") private var _replaceSigned: Bool = true
 	@AppStorage(UpdateManager.deleteAfterSelfUpdateKey) private var _deleteAfterSelfUpdate: Bool = false
+	@AppStorage(UpdateManager.showAvailableUpdatesKey) private var _showAvailableUpdates: Bool = true
+	@AppStorage(UpdateManager.notifyUpdatesKey) private var _notifyUpdates: Bool = true
 	@AppStorage("Feather.verification.security") private var _showSecurityWarnings: Bool = true
 	@AppStorage("Feather.verification.compatibility") private var _showCompatibilityWarnings: Bool = true
 	
@@ -46,6 +49,21 @@ struct ArchiveView: View {
 				}
 			} footer: {
 				Text(.localized("When a new version of an app is added to your library, older copies with the same bundle identifier will be deleted."))
+			}
+
+			Section {
+				Toggle(.localized("Show App Updates"), systemImage: "arrow.down.app", isOn: $_showAvailableUpdates)
+				Toggle(.localized("Notify About Updates"), systemImage: "bell.badge", isOn: $_notifyUpdates)
+					.onChange(of: _notifyUpdates) { isOn in
+						guard isOn else { return }
+						UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+							if !granted {
+								DispatchQueue.main.async { _notifyUpdates = false }
+							}
+						}
+					}
+			} footer: {
+				Text(.localized("Available updates are listed at the top of your library, Feather's own updates always are. With notifications on, you'll be notified when Feather finds one in the background, iOS decides how often it checks."))
 			}
 
 			Section {

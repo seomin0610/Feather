@@ -13,6 +13,7 @@ import CoreData
 import Foundation
 import NimbleJSON
 import UIKit
+import UserNotifications
 
 struct AppUpdate: Identifiable, Equatable {
 	let id: String
@@ -350,8 +351,90 @@ final class UpdateManager: ObservableObject {
 		let repositories = await _fetchRepositories(from: sources)
 		updates = _findUpdates(repositories: repositories, localApps: localApps)
 		featherUpdate = await _findFeatherUpdate()
+		_notifyNewUpdates()
+		_notifyNewNews(repositories: repositories)
+	}
+
+	static let showAvailableUpdatesKey = "Feather.showAvailableUpdates"
+	nonisolated static let notifyUpdatesKey = "Feather.notifyUpdates"
+	private static let _notifiedUpdatesKey = "Feather.notifyUpdates.notified"
+	private static let _notificationIdentifier = "Feather.updatesAvailable"
+
+	private func _notifyNewUpdates() {
+		let defaults = UserDefaults.standard
+		var found: [(name: String, key: String)] = pendingUpdates.map {
+			($0.appName, "\($0.bundleIdentifier)@\($0.remoteVersion)")
+		}
+		if let featherUpdate {
+			found.insert(("Feather", "Feather@\(featherUpdate.remoteVersion)"), at: 0)
+		}
+
+		let notified = defaults.stringArray(forKey: Self._notifiedUpdatesKey) ?? []
+		let new = found.filter { !notified.contains($0.key) }
+		defaults.set(Array((notified + new.map(\.key)).suffix(200)), forKey: Self._notifiedUpdatesKey)
+
+		guard UIApplication.shared.applicationState != .active else {
+			UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self._notificationIdentifier])
+			return
+		}
+		guard defaults.bool(forKey: Self.notifyUpdatesKey), let first = new.first else { return }
+
+		let content = UNMutableNotificationContent()
+		content.title = .localized("Updates Available")
+		content.body = new.count == 1
+			? .localized("A new version of %@ is available.", arguments: first.name)
+			: .localized("%@ and %lld other apps have updates.", arguments: first.name, new.count - 1)
+		content.sound = .default
+		UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self._notificationIdentifier, content: content, trigger: nil))
 	}
 	
+	private static let _notifiedNewsKey = "Feather.notifyNews.notified"
+	private static let _knownNewsSourcesKey = "Feather.notifyNews.sources"
+
+	private func _notifyNewNews(repositories: [(AltSource, ASRepository)]) {
+		let defaults = UserDefaults.standard
+		let knownSources = Set(defaults.stringArray(forKey: Self._knownNewsSourcesKey) ?? [])
+		let notified = defaults.stringArray(forKey: Self._notifiedNewsKey) ?? []
+		let notifiedSet = Set(notified)
+		let isActive = UIApplication.shared.applicationState == .active
+
+		var seen: [String] = []
+		var toPost: [(id: String, source: String, news: ASRepository.News)] = []
+
+		for (source, repository) in repositories {
+			guard let sourceKey = source.sourceURL?.absoluteString else { continue }
+			let sourceName = repository.name ?? source.name ?? source.sourceURL?.host ?? ""
+
+			for news in repository.news ?? [] {
+				let key = "\(sourceKey)#\(news.id)"
+				guard !notifiedSet.contains(key) else { continue }
+				seen.append(key)
+				if news.notify, knownSources.contains(sourceKey), !isActive {
+					toPost.append((key, sourceName, news))
+				}
+			}
+		}
+
+		let sourceKeys = repositories.compactMap { $0.0.sourceURL?.absoluteString }
+		defaults.set(Array(knownSources.union(sourceKeys)), forKey: Self._knownNewsSourcesKey)
+		if !seen.isEmpty {
+			defaults.set(Array((notified + seen).suffix(500)), forKey: Self._notifiedNewsKey)
+		}
+
+		guard defaults.bool(forKey: Self.notifyUpdatesKey) else { return }
+
+		for item in toPost {
+			let content = UNMutableNotificationContent()
+			content.title = item.news.title
+			content.subtitle = item.source
+			content.body = item.news.caption
+			content.sound = .default
+			UNUserNotificationCenter.current().add(
+				UNNotificationRequest(identifier: "Feather.news.\(item.id)", content: content, trigger: nil)
+			)
+		}
+	}
+
 	private func _fetchRepositories(from sources: [AltSource]) async -> [(AltSource, ASRepository)] {
 		var repositories: [(AltSource, ASRepository)] = []
 		
@@ -551,6 +634,22 @@ final class UpdateManager: ObservableObject {
 #if !targetEnvironment(macCatalyst)
 extension UpdateManager {
 	nonisolated static let backgroundCheckIdentifier = "thewonderofyou.Feather.updateCheck"
+
+	static func setUpUpdateNotifications() {
+		let defaults = UserDefaults.standard
+		defaults.register(defaults: [notifyUpdatesKey: true])
+		guard defaults.bool(forKey: notifyUpdatesKey) else { return }
+		guard !LocalCertificateNoticeView.shouldPresent() else { return }
+
+		UNUserNotificationCenter.current().getNotificationSettings { settings in
+			switch settings.authorizationStatus {
+			case .notDetermined, .denied:
+				UserDefaults.standard.set(false, forKey: notifyUpdatesKey)
+			default:
+				break
+			}
+		}
+	}
 
 	nonisolated static func registerBackgroundCheck() {
 		BGTaskScheduler.shared.register(forTaskWithIdentifier: backgroundCheckIdentifier, using: .main) { task in

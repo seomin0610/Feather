@@ -7,3 +7,4 @@ deps
 cert.json
 _build
 __pycache__/
+*.ipa

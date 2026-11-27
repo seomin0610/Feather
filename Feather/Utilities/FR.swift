@@ -145,6 +145,122 @@ enum FR {
 		HeartbeatManager.shared.start(true)
 	}
 	
+	static func decryptPackageFile(
+		_ app: AppInfoPresentable,
+		certificate: CertificatePair? = nil,
+		onProgress: ((Double, String) -> Void)? = nil,
+		completion: @escaping (Result<DecryptPrepareResult, Error>) -> Void
+	) {
+		Task.detached {
+			let handler = DecryptHandler(app: app)
+
+			let task = "FeatherDecrypt_\(app.uuid ?? UUID().uuidString)"
+			LiveTask.start(task, title: app.name ?? Bundle.main.name, subtitle: .localized("Detecting Encryption"))
+			handler.onProgress = { progress, subtitle in
+				LiveTask.update(task, progress: progress, subtitle: subtitle)
+				if let onProgress {
+					DispatchQueue.main.async { onProgress(progress, subtitle) }
+				}
+			}
+
+			do {
+				let slices = try await handler.detectEncryption()
+
+				await MainActor.run {
+					handler.onProgress?(0.2, .localized("Copying App"))
+				}
+
+				try await handler.copy()
+
+				await MainActor.run {
+					handler.onProgress?(0.4, .localized("Preparing DecryptHelper"))
+				}
+
+				do {
+					try await handler.prepareDecryptHelper(certificate: certificate)
+				} catch DecryptHandlerError.templateNotAvailable {
+					try? await handler.clean()
+					LiveTask.stop(task)
+					await MainActor.run {
+						completion(.success(DecryptPrepareResult(
+							slices: slices, handler: handler, helperApp: nil)))
+					}
+					return
+				}
+
+				LiveTask.finish(task)
+				await MainActor.run {
+					completion(.success(DecryptPrepareResult(
+						slices: slices, handler: handler, helperApp: handler.helperApp)))
+				}
+			} catch {
+				try? await handler.clean()
+				LiveTask.stop(task)
+				await MainActor.run {
+					completion(.failure(error))
+				}
+			}
+		}
+	}
+
+	static func retrieveDecryptedBinary(
+		handler: DecryptHandler,
+		helperBundleId: String? = nil,
+		onProgress: ((Double, String) -> Void)? = nil,
+		completion: @escaping (Result<Void, Error>) -> Void
+	) {
+		Task.detached {
+			let task = "FeatherDecryptRetrieve_\(handler.app.uuid ?? UUID().uuidString)"
+			LiveTask.start(task, title: handler.app.name ?? Bundle.main.name, subtitle: .localized("Retrieving Decrypted Binary"))
+
+			do {
+				await MainActor.run {
+					onProgress?(0.2, .localized("Reconnecting to device"))
+				}
+
+				HeartbeatManager.shared.start(true)
+				for _ in 0..<20 {
+					if HeartbeatManager.shared.isRsd || HeartbeatManager.shared.checkSocketConnection().isConnected {
+						break
+					}
+					try await Task.sleep(nanoseconds: 250_000_000)
+				}
+
+				await MainActor.run {
+					onProgress?(0.3, .localized("Retrieving Decrypted Binary"))
+				}
+
+				if let bundleId = helperBundleId {
+					try await handler.retrieveDecryptedBinary(helperBundleId: bundleId)
+				} else {
+					try await handler.retrieveDecryptedBinary()
+				}
+
+				await MainActor.run {
+					onProgress?(0.9, .localized("Decryption Complete"))
+				}
+
+				try? await handler.clean()
+				LiveTask.finish(task)
+				await MainActor.run {
+					completion(.success(()))
+				}
+			} catch {
+				try? await handler.clean()
+				LiveTask.stop(task)
+				await MainActor.run {
+					completion(.failure(error))
+				}
+			}
+		}
+	}
+
+	struct DecryptPrepareResult {
+		let slices: [EncryptionSliceInfo]
+		let handler: DecryptHandler
+		let helperApp: DecryptHelperApp?
+	}
+
 	static func handleSource(
 		_ urlString: String,
 		competion: @escaping () -> Void

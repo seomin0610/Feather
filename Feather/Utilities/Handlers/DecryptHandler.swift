@@ -1,0 +1,364 @@
+//
+//  DecryptHandler.swift
+//  Feather
+//
+
+import Foundation
+import Zsign
+import OSLog
+
+final class DecryptHandler: NSObject {
+	private let _fileManager = FileManager.default
+	private let _uuid = UUID().uuidString
+	private var _app: AppInfoPresentable
+	private let _uniqueWorkDir: URL
+	private var _helperAppURL: URL?
+
+	var onProgress: ((Double, String) -> Void)?
+
+	var helperBundleId: String { "thewonderofyou.Feather.DecryptHelper.\(_uuid)" }
+
+	var app: AppInfoPresentable { _app }
+
+	init(app: AppInfoPresentable) {
+		self._app = app
+		self._uniqueWorkDir = _fileManager.temporaryDirectory
+			.appendingPathComponent("FeatherDecrypt_\(_uuid)", isDirectory: true)
+		super.init()
+	}
+
+	func detectEncryption() async throws -> [EncryptionSliceInfo] {
+		guard let appUrl = Storage.shared.getAppDirectory(for: _app) else {
+			throw DecryptHandlerError.appNotFound
+		}
+
+		guard let executableURL = Bundle(url: appUrl)?.executableURL else {
+			throw DecryptHandlerError.executableNotFound
+		}
+
+		let execPath = appUrl.appendingPathComponent(executableURL.lastPathComponent).path
+
+		guard _fileManager.fileExists(atPath: execPath) else {
+			throw DecryptHandlerError.executableNotFound
+		}
+
+		guard LCMachOIsEncrypted(execPath) else {
+			throw DecryptHandlerError.notEncrypted
+		}
+
+		var info = LCMachOGetEncryptionInfo(execPath)
+		defer { LCEncryptionInfoFree(&info) }
+
+		var slices: [EncryptionSliceInfo] = []
+		for i in 0..<Int(info.count) {
+			let slice = info.slices[i]
+			slices.append(EncryptionSliceInfo(
+				cryptoff: slice.cryptoff,
+				cryptsize: slice.cryptsize,
+				cryptid: slice.cryptid,
+				cputype: slice.cputype,
+				cpusubtype: slice.cpusubtype
+			))
+		}
+
+		Logger.misc.info("[\(self._uuid)] Detected \(slices.count) encrypted slice(s)")
+		return slices
+	}
+
+	func copy() async throws {
+		guard let appUrl = Storage.shared.getAppDirectory(for: _app) else {
+			throw DecryptHandlerError.appNotFound
+		}
+
+		try _fileManager.createDirectoryIfNeeded(at: _uniqueWorkDir)
+
+		let destination = _uniqueWorkDir.appendingPathComponent(appUrl.lastPathComponent)
+		try _fileManager.copyItem(at: appUrl, to: destination)
+		Logger.misc.info("[\(self._uuid)] Copied app to work directory: \(destination.path)")
+	}
+
+	func prepareDecryptHelper(certificate: CertificatePair? = nil) async throws {
+		guard let templateURL = Bundle.main.url(
+			forResource: "DecryptHelper",
+			withExtension: "app",
+			subdirectory: "DecryptHelperTemplate"
+		) else {
+			Logger.misc.error("[\(self._uuid)] DecryptHelper.app template not found in bundle")
+			throw DecryptHandlerError.templateNotAvailable
+		}
+
+		guard let appUrl = Storage.shared.getAppDirectory(for: _app) else {
+			throw DecryptHandlerError.appNotFound
+		}
+
+		let helperAppURL = _uniqueWorkDir.appendingPathComponent("DecryptHelper.app")
+		try _fileManager.copyItem(at: templateURL, to: helperAppURL)
+		_helperAppURL = helperAppURL
+
+		Logger.misc.info("[\(self._uuid)] Copied DecryptHelper template to: \(helperAppURL.path)")
+
+		let embeddedRoot = helperAppURL.appendingPathComponent("EmbeddedPayload", isDirectory: true)
+		try _fileManager.createDirectoryIfNeeded(at: embeddedRoot)
+
+		let embeddedAppURL = embeddedRoot.appendingPathComponent(appUrl.lastPathComponent, isDirectory: true)
+		try _fileManager.removeFileIfNeeded(at: embeddedAppURL)
+		try _fileManager.copyItem(at: appUrl, to: embeddedAppURL)
+
+		Logger.misc.info("[\(self._uuid)] Embedded target app at: \(embeddedAppURL.path)")
+
+		// the FairPlay key comes from sinf + UDID + Apple ID, so refresh the sinf for the signed-in account
+		await _refreshSinfs(for: embeddedAppURL)
+
+		do {
+			try AppStoreSinfInjector.replicateSinfs(appDir: embeddedAppURL)
+		} catch {
+			Logger.misc.warning("[\(self._uuid)] sinf replication failed: \(error.localizedDescription, privacy: .public)")
+		}
+
+		try _updateHelperInfoPlist(at: helperAppURL)
+
+		try await _signHelper(at: helperAppURL, certificate: certificate)
+
+		Logger.misc.info("[\(self._uuid)] DecryptHelper prepared successfully at: \(helperAppURL.path)")
+	}
+
+	private func _refreshSinfs(for embeddedAppURL: URL) async {
+		guard
+			let bundleId = _app.identifier, !bundleId.isEmpty
+		else {
+			Logger.misc.info("[\(self._uuid)] No bundle id on target; skipping sinf refresh")
+			return
+		}
+
+		guard
+			let accountInfo = AppStoreKeychain.load(),
+			!accountInfo.passwordToken.isEmpty, !accountInfo.dsPersonId.isEmpty
+		else {
+			Logger.misc.info("[\(self._uuid)] No Apple ID stored; skipping sinf refresh for \(bundleId, privacy: .public)")
+			onProgress?(0.55, .localized("No Apple ID signed in — keeping original sinf"))
+			return
+		}
+
+		onProgress?(0.55, .localized("Resolving App Store id..."))
+
+		let searchResult: AppSearchResult?
+		do {
+			searchResult = try await AppStoreSearchService().lookup(bundleId: bundleId)
+		} catch {
+			Logger.misc.warning("[\(self._uuid)] iTunes lookup failed for \(bundleId, privacy: .public): \(error.localizedDescription, privacy: .public)")
+			onProgress?(0.6, .localized("App Store lookup failed — keeping original sinf"))
+			return
+		}
+
+		guard let adamId = searchResult?.id, !adamId.isEmpty else {
+			Logger.misc.info("[\(self._uuid)] \(bundleId, privacy: .public) is not on the App Store")
+			onProgress?(0.6, .localized("Not found on the App Store — keeping original sinf"))
+			return
+		}
+
+		onProgress?(0.65, .localized("Requesting sinf from Apple..."))
+
+		do {
+			let session = AppStoreSAPSession()
+			let result = try await AppStoreDownloader().purchase(
+				adamId: adamId,
+				accountInfo: accountInfo,
+				sapSession: session
+			)
+			guard !result.sinfs.isEmpty else {
+				Logger.misc.warning("[\(self._uuid)] Ticket carried no sinfs; keeping original")
+				onProgress?(0.7, .localized("Apple returned no sinf — keeping original"))
+				return
+			}
+			try AppStoreSinfInjector.writeSinfs(result.sinfs, appDir: embeddedAppURL)
+			Logger.misc.info("[\(self._uuid)] Wrote \(result.sinfs.count) fresh sinf(s) into embedded SC_Info/")
+			onProgress?(0.75, .localized("Fresh sinf injected"))
+		} catch {
+			Logger.misc.warning("[\(self._uuid)] SAP sinf fetch failed: \(error.localizedDescription, privacy: .public)")
+			onProgress?(0.7, .localized("SAP sinf fetch failed — keeping original sinf"))
+		}
+	}
+
+	var helperAppURL: URL? { _helperAppURL }
+
+	var helperApp: DecryptHelperApp? {
+		guard let url = _helperAppURL else { return nil }
+		let info = NSDictionary(contentsOf: url.appendingPathComponent("Info.plist"))
+		return DecryptHelperApp(
+			name: info?["CFBundleDisplayName"] as? String ?? "DecryptHelper",
+			version: info?["CFBundleShortVersionString"] as? String ?? "1.0",
+			identifier: helperBundleId,
+			uuid: _uuid,
+			bundleURL: url
+		)
+	}
+
+	func retrieveDecryptedBinary() async throws {
+		try await retrieveDecryptedBinary(helperBundleId: helperBundleId)
+	}
+
+	func retrieveDecryptedBinary(helperBundleId: String) async throws {
+		guard let appUrl = Storage.shared.getAppDirectory(for: _app) else {
+			throw DecryptHandlerError.appNotFound
+		}
+
+		guard let execURL = Bundle(url: appUrl)?.executableURL else {
+			throw DecryptHandlerError.executableNotFound
+		}
+
+		let retriever = DecryptResultRetriever()
+		let replaced = try await retriever.retrieveAll(
+			bundleId: helperBundleId,
+			into: appUrl,
+			mainExecutable: execURL.lastPathComponent
+		)
+
+		Logger.misc.info("[\(self._uuid)] Replaced \(replaced.count) encrypted binaries in: \(appUrl.path)")
+
+		do {
+			try retriever.uninstallHelper(bundleId: helperBundleId)
+		} catch {
+			Logger.misc.warning("[\(self._uuid)] Couldn't remove helper \(helperBundleId, privacy: .public): \(error.localizedDescription, privacy: .public)")
+		}
+	}
+
+	func clean() async throws {
+		try _fileManager.removeFileIfNeeded(at: _uniqueWorkDir)
+	}
+}
+
+extension DecryptHandler {
+
+	private func _updateHelperInfoPlist(at helperApp: URL) throws {
+		let plistURL = helperApp.appendingPathComponent("Info.plist")
+
+		guard
+			let dict = NSDictionary(contentsOf: plistURL)?.mutableCopy() as? NSMutableDictionary
+		else {
+			Logger.misc.warning("[\(self._uuid)] Could not read helper Info.plist, writing fresh one")
+			let fresh: NSDictionary = [
+				"CFBundleIdentifier": "thewonderofyou.Feather.DecryptHelper.\(_uuid)",
+				"CFBundleDisplayName": "DecryptHelper",
+				"CFBundleExecutable": "DecryptHelper",
+				"CFBundleName": "DecryptHelper",
+				"CFBundleVersion": "1",
+				"CFBundleShortVersionString": "1.0",
+				"UIFileSharingEnabled": true,
+				"UISupportsDocumentBrowser": true,
+				"MinimumOSVersion": "16.0",
+			]
+			fresh.write(to: plistURL, atomically: true)
+			return
+		}
+
+		dict["CFBundleIdentifier"] = "thewonderofyou.Feather.DecryptHelper.\(_uuid)"
+		dict["CFBundleDisplayName"] = "DecryptHelper"
+		dict["CFBundleName"] = "DecryptHelper"
+		dict["CFBundleExecutable"] = "DecryptHelper"
+		dict["UIFileSharingEnabled"] = true
+		dict["UISupportsDocumentBrowser"] = true
+
+		dict.removeObject(forKey: "CFBundleURLTypes")
+		dict.removeObject(forKey: "UISupportedDevices")
+
+		dict.write(to: plistURL, atomically: true)
+		Logger.misc.info("[\(self._uuid)] Updated helper Info.plist with unique identifier")
+	}
+
+	private func _signHelper(at helperApp: URL, certificate: CertificatePair?) async throws {
+		if let cert = certificate {
+			let provisionPath = Storage.shared.getFile(.provision, from: cert)?.path ?? ""
+			let p12Path = Storage.shared.getFile(.certificate, from: cert)?.path ?? ""
+			let password = cert.password ?? ""
+
+			let success = Zsign.sign(
+				appPath: helperApp.path,
+				provisionPath: provisionPath,
+				p12Path: p12Path,
+				p12Password: password,
+				entitlementsPath: "",
+				removeProvision: false,
+				progress: nil
+			)
+
+			guard success else {
+				throw DecryptHandlerError.decryptionFailed(.localized("Failed to sign DecryptHelper with the selected certificate."))
+			}
+
+			Logger.misc.info("[\(self._uuid)] Signed helper with certificate")
+		} else {
+			let success = Zsign.sign(
+				appPath: helperApp.path,
+				entitlementsPath: "",
+				adhoc: true,
+				removeProvision: false
+			)
+
+			guard success else {
+				throw DecryptHandlerError.decryptionFailed(.localized("Failed to ad-hoc sign DecryptHelper."))
+			}
+
+			Logger.misc.info("[\(self._uuid)] Ad-hoc signed helper")
+		}
+	}
+}
+
+struct DecryptHelperApp: AppInfoPresentable, Identifiable {
+	let name: String?
+	let version: String?
+	let identifier: String?
+	let uuid: String?
+	let bundleURL: URL
+	var date: Date? { nil }
+	var icon: String? { nil }
+	var source: URL? { nil }
+	var isSigned: Bool { true }
+	var id: String { uuid ?? bundleURL.path }
+}
+
+struct EncryptionSliceInfo {
+	let cryptoff: UInt32
+	let cryptsize: UInt32
+	let cryptid: UInt32
+	let cputype: UInt32
+	let cpusubtype: UInt32
+
+	var isEncrypted: Bool {
+		cryptid != 0
+	}
+}
+
+enum DecryptHandlerError: Error, LocalizedError {
+	case appNotFound
+	case executableNotFound
+	case notEncrypted
+	case templateNotAvailable
+	case signingFailed
+	case decryptionFailed(String)
+	case callbackTimeout
+	case installationFailed(String)
+	case retrievalFailed(String)
+
+	var errorDescription: String? {
+		switch self {
+		case .appNotFound:
+			return .localized("Unable to locate bundle path.")
+		case .executableNotFound:
+			return .localized("Unable to locate app executable.")
+		case .notEncrypted:
+			return .localized("This app is not encrypted.")
+		case .templateNotAvailable:
+			return .localized("DecryptHelper template is not available.")
+		case .signingFailed:
+			return .localized("Failed to sign DecryptHelper.")
+		case .decryptionFailed(let reason):
+			return .localized("Decryption failed: %@", arguments: reason)
+		case .callbackTimeout:
+			return .localized("Timed out waiting for decryption callback.")
+		case .installationFailed(let reason):
+			return .localized("Failed to install DecryptHelper: %@", arguments: reason)
+		case .retrievalFailed(let reason):
+			return .localized("Failed to retrieve decrypted binary: %@", arguments: reason)
+		}
+	}
+}

@@ -22,6 +22,8 @@
 		570920BE2F98A4F0008C4A83 /* Feather.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = 570920BD2F98A4F0008C4A83 /* Feather.xcconfig */; };
 		F00D0000000000000000000A /* FeatherWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F00D0000000000000000000B /* FeatherWidget.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F00D0000000000000000C003 /* X509 in Frameworks */ = {isa = PBXBuildFile; productRef = F00D0000000000000000C002 /* X509 */; };
+		F00D0000000000000001000A /* DecryptHelper.app in Embed DecryptHelper */ = {isa = PBXBuildFile; fileRef = F00D00000000000000010001 /* DecryptHelper.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F00D000000000000000D0001 /* IDevice in Frameworks */ = {isa = PBXBuildFile; productRef = F00D000000000000000D0002 /* IDevice */; };
 		F00D000000000000000E0002 /* Unicorn.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F00D000000000000000E0001 /* Unicorn.xcframework */; platformFilter = ios; };
 /* End PBXBuildFile section */
 
@@ -32,6 +34,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = F00D00000000000000000014;
 			remoteInfo = FeatherWidget;
+		};
+		F00D0000000000000001000C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3379C1B12DA869A1004372DA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F00D00000000000000010002;
+			remoteInfo = DecryptHelper;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -47,12 +56,24 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F00D0000000000000001000B /* Embed DecryptHelper */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = DecryptHelperTemplate;
+			dstSubfolderSpec = 7;
+			files = (
+				F00D0000000000000001000A /* DecryptHelper.app in Embed DecryptHelper */,
+			);
+			name = "Embed DecryptHelper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		3379C1B92DA869A1004372DA /* Feather.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Feather.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		570920BD2F98A4F0008C4A83 /* Feather.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Feather.xcconfig; sourceTree = "<group>"; };
 		F00D0000000000000000000B /* FeatherWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FeatherWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00D00000000000000010001 /* DecryptHelper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DecryptHelper.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F00D000000000000000E0001 /* Unicorn.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Unicorn.xcframework; path = Vendor/Unicorn/Unicorn.xcframework; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -80,6 +101,13 @@
 				UpdateWidgetSnapshot.swift,
 			);
 			target = 3379C1B82DA869A1004372DA /* Feather */;
+		};
+		F00D0000000000000001000F /* Exceptions for "DecryptHelper" folder in "DecryptHelper" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = F00D00000000000000010002 /* DecryptHelper */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -112,6 +140,14 @@
 			path = FeatherWidget;
 			sourceTree = "<group>";
 		};
+		F00D00000000000000010006 /* DecryptHelper */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				F00D0000000000000001000F /* Exceptions for "DecryptHelper" folder in "DecryptHelper" target */,
+			);
+			path = DecryptHelper;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +161,7 @@
 				3346F8492DC6D64800C7D508 /* NimbleJSON in Frameworks */,
 				330F69012DC03DF500D8C35D /* NimbleExtensions in Frameworks */,
 				3349E7672DEFB46F00E317ED /* IDeviceSwift in Frameworks */,
+				F00D000000000000000D0001 /* IDevice in Frameworks */,
 				F00D000000000000000E0002 /* Unicorn.xcframework in Frameworks */,
 				33CF13392DB5ACFB0021D4C5 /* SWCompression in Frameworks */,
 				33693A082DC8BF5B00730215 /* AltSourceKit in Frameworks */,
@@ -137,6 +174,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F00D00000000000000000011 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F00D00000000000000010004 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -159,6 +203,7 @@
 			children = (
 				3379C1BB2DA869A1004372DA /* Feather */,
 				F00D00000000000000000010 /* FeatherWidget */,
+				F00D00000000000000010006 /* DecryptHelper */,
 				3371F7302DA9ECDD00281AC6 /* Frameworks */,
 				3379C1BA2DA869A1004372DA /* Products */,
 				570920BD2F98A4F0008C4A83 /* Feather.xcconfig */,
@@ -170,6 +215,7 @@
 			children = (
 				3379C1B92DA869A1004372DA /* Feather.app */,
 				F00D0000000000000000000B /* FeatherWidget.appex */,
+				F00D00000000000000010001 /* DecryptHelper.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -185,11 +231,13 @@
 				3379C1B62DA869A1004372DA /* Frameworks */,
 				3379C1B72DA869A1004372DA /* Resources */,
 				F00D0000000000000000000D /* Embed Foundation Extensions */,
+				F00D0000000000000001000B /* Embed DecryptHelper */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				F00D00000000000000000015 /* PBXTargetDependency */,
+				F00D0000000000000001000D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				3379C1BB2DA869A1004372DA /* Feather */,
@@ -209,6 +257,7 @@
 				3346F8482DC6D64800C7D508 /* NimbleJSON */,
 				33693A072DC8BF5B00730215 /* AltSourceKit */,
 				3349E7662DEFB46F00E317ED /* IDeviceSwift */,
+				F00D000000000000000D0002 /* IDevice */,
 			);
 			productName = Feather;
 			productReference = 3379C1B92DA869A1004372DA /* Feather.app */;
@@ -236,6 +285,28 @@
 			productReference = F00D0000000000000000000B /* FeatherWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		F00D00000000000000010002 /* DecryptHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F00D00000000000000010009 /* Build configuration list for PBXNativeTarget "DecryptHelper" */;
+			buildPhases = (
+				F00D00000000000000010003 /* Sources */,
+				F00D00000000000000010004 /* Frameworks */,
+				F00D00000000000000010005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F00D00000000000000010006 /* DecryptHelper */,
+			);
+			name = DecryptHelper;
+			packageProductDependencies = (
+			);
+			productName = DecryptHelper;
+			productReference = F00D00000000000000010001 /* DecryptHelper.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -251,6 +322,9 @@
 						LastSwiftMigration = 1620;
 					};
 					F00D00000000000000000014 = {
+						CreatedOnToolsVersion = 16.2;
+					};
+					F00D00000000000000010002 = {
 						CreatedOnToolsVersion = 16.2;
 					};
 				};
@@ -293,6 +367,7 @@
 			targets = (
 				3379C1B82DA869A1004372DA /* Feather */,
 				F00D00000000000000000014 /* FeatherWidget */,
+				F00D00000000000000010002 /* DecryptHelper */,
 			);
 		};
 /* End PBXProject section */
@@ -307,6 +382,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F00D00000000000000000012 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F00D00000000000000010005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -330,6 +412,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F00D00000000000000010003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -338,6 +427,12 @@
 			platformFilter = ios;
 			target = F00D00000000000000000014 /* FeatherWidget */;
 			targetProxy = F00D0000000000000000000C /* PBXContainerItemProxy */;
+		};
+		F00D0000000000000001000D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = F00D00000000000000010002 /* DecryptHelper */;
+			targetProxy = F00D0000000000000001000C /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -665,6 +760,68 @@
 			};
 			name = Release;
 		};
+		F00D00000000000000010007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 570920BD2F98A4F0008C4A83 /* Feather.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DecryptHelper/DecryptHelper.entitlements;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DecryptHelper/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = DecryptHelper;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FEATHER_PRODUCT_BUNDLE_IDENTIFIER).DecryptHelper";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "DecryptHelper/DecryptHelper-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F00D00000000000000010008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 570920BD2F98A4F0008C4A83 /* Feather.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DecryptHelper/DecryptHelper.entitlements;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DecryptHelper/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = DecryptHelper;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(FEATHER_PRODUCT_BUNDLE_IDENTIFIER).DecryptHelper";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "DecryptHelper/DecryptHelper-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -691,6 +848,15 @@
 			buildConfigurations = (
 				F00D00000000000000000016 /* Debug */,
 				F00D00000000000000000017 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F00D00000000000000010009 /* Build configuration list for PBXNativeTarget "DecryptHelper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F00D00000000000000010007 /* Debug */,
+				F00D00000000000000010008 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -816,6 +982,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F00D0000000000000000C001 /* XCRemoteSwiftPackageReference "swift-certificates" */;
 			productName = X509;
+		};
+		F00D000000000000000D0002 /* IDevice */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IDevice;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

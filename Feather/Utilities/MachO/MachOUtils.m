@@ -248,3 +248,207 @@ bad:
 	close(fd);
 	return resultXML;
 }
+
+static BOOL GetEncryptionInfoForSlice(uint8_t *base, size_t sliceSize, uint32_t cputype, uint32_t cpusubtype, LCEncryptionSliceInfo *out) {
+	if (sliceSize < sizeof(struct mach_header_64)) return NO;
+
+	struct mach_header_64 *header = (struct mach_header_64 *)base;
+	if (header->magic != MH_MAGIC_64) return NO;
+	if (header->sizeofcmds > sliceSize - sizeof(struct mach_header_64)) return NO;
+
+	size_t offset = sizeof(struct mach_header_64);
+	size_t endOfCmds = offset + header->sizeofcmds;
+
+	for (uint32_t i = 0; i < header->ncmds; i++) {
+		if (offset > endOfCmds || sizeof(struct load_command) > endOfCmds - offset) return NO;
+
+		struct load_command *cmd = (struct load_command *)(base + offset);
+		if (cmd->cmdsize < sizeof(struct load_command) || cmd->cmdsize > endOfCmds - offset) return NO;
+
+		if (cmd->cmd == LC_ENCRYPTION_INFO_64 && cmd->cmdsize >= sizeof(struct encryption_info_command_64)) {
+			struct encryption_info_command_64 *enc = (struct encryption_info_command_64 *)cmd;
+			if (out) {
+				out->cryptoff = enc->cryptoff;
+				out->cryptsize = enc->cryptsize;
+				out->cryptid = enc->cryptid;
+				out->cputype = cputype;
+				out->cpusubtype = cpusubtype;
+			}
+			return YES;
+		}
+
+		if (cmd->cmd == LC_ENCRYPTION_INFO && cmd->cmdsize >= sizeof(struct encryption_info_command)) {
+			struct encryption_info_command *enc = (struct encryption_info_command *)cmd;
+			if (out) {
+				out->cryptoff = enc->cryptoff;
+				out->cryptsize = enc->cryptsize;
+				out->cryptid = enc->cryptid;
+				out->cputype = cputype;
+				out->cpusubtype = cpusubtype;
+			}
+			return YES;
+		}
+
+		offset += cmd->cmdsize;
+	}
+
+	return NO;
+}
+
+BOOL LCMachOIsEncrypted(const char *path) {
+	int fd = open(path, O_RDONLY);
+	if (fd < 0) return NO;
+
+	struct stat s = {0};
+	if (fstat(fd, &s) != 0 || s.st_size < (off_t)sizeof(uint32_t)) {
+		close(fd);
+		return NO;
+	}
+
+	size_t fileSize = s.st_size;
+	uint8_t *map = mmap(NULL, fileSize, PROT_READ, MAP_PRIVATE, fd, 0);
+	if (map == MAP_FAILED) {
+		close(fd);
+		return NO;
+	}
+
+	BOOL encrypted = NO;
+	uint32_t magic = *(uint32_t *)map;
+
+	if (magic == FAT_MAGIC || magic == FAT_CIGAM || magic == FAT_MAGIC_64 || magic == FAT_CIGAM_64) {
+		BOOL is64 = (magic == FAT_MAGIC_64 || magic == FAT_CIGAM_64);
+		BOOL swap = (magic == FAT_CIGAM || magic == FAT_CIGAM_64);
+
+		if (fileSize < sizeof(struct fat_header)) goto done;
+
+		struct fat_header *fatHeader = (struct fat_header *)map;
+		uint32_t nfat = swap ? OSSwapInt32(fatHeader->nfat_arch) : fatHeader->nfat_arch;
+
+		for (uint32_t i = 0; i < nfat; i++) {
+			uint64_t sliceOff = 0, sliceLen = 0;
+
+			if (is64) {
+				size_t needed = sizeof(struct fat_header) + (i + 1) * sizeof(struct fat_arch_64);
+				if (needed > fileSize) goto done;
+				struct fat_arch_64 *arch = (struct fat_arch_64 *)(map + sizeof(struct fat_header)) + i;
+				sliceOff = swap ? OSSwapInt64(arch->offset) : arch->offset;
+				sliceLen = swap ? OSSwapInt64(arch->size) : arch->size;
+			} else {
+				size_t needed = sizeof(struct fat_header) + (i + 1) * sizeof(struct fat_arch);
+				if (needed > fileSize) goto done;
+				struct fat_arch *arch = (struct fat_arch *)(map + sizeof(struct fat_header)) + i;
+				sliceOff = swap ? OSSwapInt32(arch->offset) : arch->offset;
+				sliceLen = swap ? OSSwapInt32(arch->size) : arch->size;
+			}
+
+			if (sliceOff > fileSize || sliceLen > fileSize - sliceOff) continue;
+
+			LCEncryptionSliceInfo info = {0};
+			if (GetEncryptionInfoForSlice(map + sliceOff, (size_t)sliceLen, 0, 0, &info) && info.cryptid != 0) {
+				encrypted = YES;
+				goto done;
+			}
+		}
+	} else if (magic == MH_MAGIC_64 || magic == MH_MAGIC) {
+		LCEncryptionSliceInfo info = {0};
+		if (GetEncryptionInfoForSlice(map, fileSize, 0, 0, &info) && info.cryptid != 0) {
+			encrypted = YES;
+		}
+	}
+
+done:
+	munmap(map, fileSize);
+	close(fd);
+	return encrypted;
+}
+
+LCEncryptionInfo LCMachOGetEncryptionInfo(const char *path) {
+	LCEncryptionInfo result = {NULL, 0};
+
+	int fd = open(path, O_RDONLY);
+	if (fd < 0) return result;
+
+	struct stat s = {0};
+	if (fstat(fd, &s) != 0 || s.st_size < (off_t)sizeof(uint32_t)) {
+		close(fd);
+		return result;
+	}
+
+	size_t fileSize = s.st_size;
+	uint8_t *map = mmap(NULL, fileSize, PROT_READ, MAP_PRIVATE, fd, 0);
+	if (map == MAP_FAILED) {
+		close(fd);
+		return result;
+	}
+
+	uint32_t capacity = 4;
+	result.slices = calloc(capacity, sizeof(LCEncryptionSliceInfo));
+	if (!result.slices) goto cleanup;
+
+	uint32_t magic = *(uint32_t *)map;
+
+	if (magic == FAT_MAGIC || magic == FAT_CIGAM || magic == FAT_MAGIC_64 || magic == FAT_CIGAM_64) {
+		BOOL is64 = (magic == FAT_MAGIC_64 || magic == FAT_CIGAM_64);
+		BOOL swap = (magic == FAT_CIGAM || magic == FAT_CIGAM_64);
+
+		if (fileSize < sizeof(struct fat_header)) goto cleanup;
+
+		struct fat_header *fatHeader = (struct fat_header *)map;
+		uint32_t nfat = swap ? OSSwapInt32(fatHeader->nfat_arch) : fatHeader->nfat_arch;
+
+		for (uint32_t i = 0; i < nfat; i++) {
+			uint64_t sliceOff = 0, sliceLen = 0;
+			uint32_t cputype = 0, cpusubtype = 0;
+
+			if (is64) {
+				size_t needed = sizeof(struct fat_header) + (i + 1) * sizeof(struct fat_arch_64);
+				if (needed > fileSize) break;
+				struct fat_arch_64 *arch = (struct fat_arch_64 *)(map + sizeof(struct fat_header)) + i;
+				sliceOff = swap ? OSSwapInt64(arch->offset) : arch->offset;
+				sliceLen = swap ? OSSwapInt64(arch->size) : arch->size;
+				cputype = swap ? OSSwapInt32(arch->cputype) : arch->cputype;
+				cpusubtype = swap ? OSSwapInt32(arch->cpusubtype) : arch->cpusubtype;
+			} else {
+				size_t needed = sizeof(struct fat_header) + (i + 1) * sizeof(struct fat_arch);
+				if (needed > fileSize) break;
+				struct fat_arch *arch = (struct fat_arch *)(map + sizeof(struct fat_header)) + i;
+				sliceOff = swap ? OSSwapInt32(arch->offset) : arch->offset;
+				sliceLen = swap ? OSSwapInt32(arch->size) : arch->size;
+				cputype = swap ? OSSwapInt32(arch->cputype) : arch->cputype;
+				cpusubtype = swap ? OSSwapInt32(arch->cpusubtype) : arch->cpusubtype;
+			}
+
+			if (sliceOff > fileSize || sliceLen > fileSize - sliceOff) continue;
+
+			LCEncryptionSliceInfo info = {0};
+			if (GetEncryptionInfoForSlice(map + sliceOff, (size_t)sliceLen, cputype, cpusubtype, &info)) {
+				if (result.count >= capacity) {
+					capacity *= 2;
+					LCEncryptionSliceInfo *tmp = realloc(result.slices, capacity * sizeof(LCEncryptionSliceInfo));
+					if (!tmp) break;
+					result.slices = tmp;
+				}
+				result.slices[result.count++] = info;
+			}
+		}
+	} else if (magic == MH_MAGIC_64 || magic == MH_MAGIC) {
+		struct mach_header_64 *header = (struct mach_header_64 *)map;
+		LCEncryptionSliceInfo info = {0};
+		if (GetEncryptionInfoForSlice(map, fileSize, header->cputype, header->cpusubtype, &info)) {
+			result.slices[result.count++] = info;
+		}
+	}
+
+cleanup:
+	munmap(map, fileSize);
+	close(fd);
+	return result;
+}
+
+void LCEncryptionInfoFree(LCEncryptionInfo *info) {
+	if (info && info->slices) {
+		free(info->slices);
+		info->slices = NULL;
+		info->count = 0;
+	}
+}

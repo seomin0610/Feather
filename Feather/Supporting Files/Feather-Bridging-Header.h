@@ -3,6 +3,7 @@
 //
 
 #include "MachOUtils.h"
+#include "FPDecrypt.h"
 #include "iconPoc.h"
 
 #include <unicorn/unicorn.h>

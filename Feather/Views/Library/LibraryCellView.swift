@@ -17,6 +17,7 @@ struct LibraryCellView: View {
 	@ObservedObject private var downloadManager = DownloadManager.shared
 	@State private var _signedUpdateConfirmation: AppUpdate?
 	@State private var _isSignedUpdateConfirmationPresented = false
+	@State private var _isEncrypted = false
 
 	var certInfo: Date.ExpirationInfo? {
 		Storage.shared.getCertificate(from: app)?.expiration?.expirationInfo()
@@ -30,6 +31,7 @@ struct LibraryCellView: View {
 	@Binding var selectedInfoAppPresenting: AnyApp?
 	@Binding var selectedSigningAppPresenting: AnyApp?
 	@Binding var selectedInstallAppPresenting: AnyApp?
+	@Binding var selectedDecryptAppPresenting: AnyApp?
 	@Binding var selectedAppUUIDs: Set<String>
 	
 	// MARK: Selections
@@ -96,11 +98,11 @@ struct LibraryCellView: View {
 		.contextMenu {
 			if !isEditing {
 				_contextActions(for: app)
-				Divider()
-				_contextActionsExtra(for: app)
-				Divider()
-				_actions(for: app)
 			}
+		}
+		.task(id: "\(app.uuid ?? "")-\(selectedDecryptAppPresenting == nil)") {
+			guard !app.isSigned, selectedDecryptAppPresenting == nil else { return }
+			_isEncrypted = await Self._checkEncrypted(app)
 		}
 		.confirmationDialog(
 			.localized("Update Available"),
@@ -136,22 +138,39 @@ struct LibraryCellView: View {
 // MARK: - Extension: View
 extension LibraryCellView {
 	private func _appIcon(for app: AppInfoPresentable) -> some View {
-		FRAppIconView(app: app, size: 57)
+		let hasUpdate = updateManager.update(for: app) != nil
+		let showsLock = _isEncrypted && !app.isSigned
+		return FRAppIconView(app: app, size: 57)
 			.overlay(alignment: .topTrailing) {
-				if updateManager.update(for: app) != nil {
-					Image(systemName: "arrow.down.circle.fill")
-						.font(.system(size: 18, weight: .semibold))
-						.symbolRenderingMode(.palette)
-						.foregroundStyle(.white, Color.accentColor)
-						.background(
-							Circle()
-								.fill(Color(.systemBackground))
-								.frame(width: 20, height: 20)
-						)
+				if hasUpdate {
+					_iconBadge("arrow.down.circle.fill", tint: .accentColor)
 						.offset(x: 5, y: -5)
 						.accessibilityLabel(.localized("Update Available"))
+				} else if showsLock {
+					_iconBadge("lock.circle.fill", tint: .orange)
+						.offset(x: 5, y: -5)
+						.accessibilityLabel(.localized("Encrypted"))
 				}
 			}
+			.overlay(alignment: .topLeading) {
+				if hasUpdate && showsLock {
+					_iconBadge("lock.circle.fill", tint: .orange)
+						.offset(x: -5, y: -5)
+						.accessibilityLabel(.localized("Encrypted"))
+				}
+			}
+	}
+	
+	private func _iconBadge(_ systemName: String, tint: Color) -> some View {
+		Image(systemName: systemName)
+			.font(.system(size: 18, weight: .semibold))
+			.symbolRenderingMode(.palette)
+			.foregroundStyle(.white, tint)
+			.background(
+				Circle()
+					.fill(Color(.systemBackground))
+					.frame(width: 20, height: 20)
+			)
 	}
 	
 	@ViewBuilder
@@ -163,47 +182,71 @@ extension LibraryCellView {
 	
 	@ViewBuilder
 	private func _contextActions(for app: AppInfoPresentable) -> some View {
-		Button(.localized("Get Info"), systemImage: "info.circle") {
-			selectedInfoAppPresenting = AnyApp(base: app)
-		}
-	}
-	
-	@ViewBuilder
-	private func _contextActionsExtra(for app: AppInfoPresentable) -> some View {
 		if let update = updateManager.update(for: app) {
-			Button(.localized("Update"), systemImage: "arrow.down.circle") {
-				if app.isSigned {
-					_signedUpdateConfirmation = update
-					_isSignedUpdateConfirmationPresented = true
-				} else {
-					_startUpdateDownload(update)
+			Section {
+				Button(.localized("Update"), systemImage: "arrow.down.circle") {
+					if app.isSigned {
+						_signedUpdateConfirmation = update
+						_isSignedUpdateConfirmationPresented = true
+					} else {
+						_startUpdateDownload(update)
+					}
 				}
 			}
 		}
 		
-		if app.isSigned {
-			if let id = app.identifier {
-				Button(.localized("Open"), systemImage: "app.badge.checkmark") {
-					UIApplication.openApp(with: id)
+		Section {
+			if app.isSigned {
+				if let id = app.identifier {
+					Button(.localized("Open"), systemImage: "app.badge.checkmark") {
+						UIApplication.openApp(with: id)
+					}
+				}
+				Button(.localized("Install"), systemImage: "square.and.arrow.down") {
+					selectedInstallAppPresenting = AnyApp(base: app)
+				}
+				Button(.localized("Re-sign"), systemImage: "signature") {
+					selectedSigningAppPresenting = AnyApp(base: app)
+				}
+			} else {
+				Button(.localized("Sign"), systemImage: "signature") {
+					selectedSigningAppPresenting = AnyApp(base: app)
+				}
+				Button(.localized("Install"), systemImage: "square.and.arrow.down") {
+					selectedInstallAppPresenting = AnyApp(base: app)
 				}
 			}
-			Button(.localized("Install"), systemImage: "square.and.arrow.down") {
-				selectedInstallAppPresenting = AnyApp(base: app)
-			}
-			Button(.localized("Re-sign"), systemImage: "signature") {
-				selectedSigningAppPresenting = AnyApp(base: app)
+		}
+		
+		Section {
+			if !app.isSigned && _isEncrypted {
+				Button(.localized("Decrypt"), systemImage: "lock.open") {
+					selectedDecryptAppPresenting = AnyApp(base: app)
+				}
 			}
 			Button(.localized("Export"), systemImage: "square.and.arrow.up") {
 				selectedInstallAppPresenting = AnyApp(base: app, archive: true)
 			}
-		} else {
-			Button(.localized("Install"), systemImage: "square.and.arrow.down") {
-				selectedInstallAppPresenting = AnyApp(base: app)
-			}
-			Button(.localized("Sign"), systemImage: "signature") {
-				selectedSigningAppPresenting = AnyApp(base: app)
+			Button(.localized("Get Info"), systemImage: "info.circle") {
+				selectedInfoAppPresenting = AnyApp(base: app)
 			}
 		}
+		
+		Section {
+			_actions(for: app)
+		}
+	}
+	
+	@MainActor
+	private static func _checkEncrypted(_ app: AppInfoPresentable) async -> Bool {
+		guard let bundle = Storage.shared.getAppDirectory(for: app) else { return false }
+		return await Task.detached(priority: .utility) {
+			guard
+				let info = NSDictionary(contentsOf: bundle.appendingPathComponent("Info.plist")) as? [String: Any],
+				let executable = info["CFBundleExecutable"] as? String
+			else { return false }
+			return LCMachOIsEncrypted(bundle.appendingPathComponent(executable).path)
+		}.value
 	}
 	
 	@ViewBuilder

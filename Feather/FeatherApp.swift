@@ -142,6 +142,30 @@ struct FeatherApp: App {
 				
 				FR.exportCertificateAndOpenUrl(using: callbackTemplate)
 			}
+			if url.host == "decrypt-complete" {
+				let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+				let queryItems = components?.queryItems ?? []
+				let status = queryItems.first(where: { $0.name == "status" })?.value
+				let bundleId = queryItems.first(where: { $0.name == "bundleId" })?.value
+				let success = (status == "ok")
+
+				var userInfo: [String: Any] = ["success": success]
+				if let bundleId {
+					userInfo["bundleId"] = bundleId
+				}
+
+				NotificationCenter.default.post(
+					name: Notification.Name("Feather.decryptHelperCallback"),
+					object: nil,
+					userInfo: userInfo
+				)
+
+				let generator = UINotificationFeedbackGenerator()
+				generator.prepare()
+				generator.notificationOccurred(success ? .success : .error)
+
+				return
+			}
 			/// feather://source/<url>
 			if let fullPath = url.validatedScheme(after: "/source/") {
 				FR.handleSource(fullPath) { }

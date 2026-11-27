@@ -199,16 +199,19 @@ private struct _Ring: View {
 	let progress: Double
 	let tint: Color
 
+	private let _line: CGFloat = 2.5
+
 	var body: some View {
 		ZStack {
 			Circle()
-				.stroke(tint.opacity(0.25), lineWidth: 2.5)
+				.stroke(tint.opacity(0.25), lineWidth: _line)
 			Circle()
 				.trim(from: 0, to: min(max(progress, 0.02), 1))
-				.stroke(tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+				.stroke(tint, style: StrokeStyle(lineWidth: _line, lineCap: .round))
 				.rotationEffect(.degrees(-90))
 		}
-		.frame(width: 16, height: 16)
+		.padding(_line / 2)
+		.frame(width: 18, height: 18)
 	}
 }
 

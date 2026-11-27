@@ -26,6 +26,12 @@ struct RestoreView: View {
 					_section(.localized("Certificates"), items: preview.certificates, selection: $_selection.certificates)
 					_section(.localized("Imported"), items: preview.importedApps, selection: $_selection.importedApps)
 					_section(.localized("Signed"), items: preview.signedApps, selection: $_selection.signedApps)
+					_section(
+						.localized("Accounts"),
+						items: preview.accounts,
+						selection: $_selection.accounts,
+						footer: .localized("Restoring an account replaces the one signed in now and restarts the app.")
+					)
 					if preview.settingsCount > 0 {
 						_settings(preview)
 					}
@@ -98,7 +104,12 @@ struct RestoreView: View {
 	}
 
 	@ViewBuilder
-	private func _section(_ title: String, items: [BackupPreview.Item], selection: Binding<Set<String>>) -> some View {
+	private func _section(
+		_ title: String,
+		items: [BackupPreview.Item],
+		selection: Binding<Set<String>>,
+		footer: String? = nil
+	) -> some View {
 		if !items.isEmpty {
 			let restorable = items.filter(\.isAvailable).map(\.id)
 
@@ -124,6 +135,10 @@ struct RestoreView: View {
 						.font(.footnote)
 						.textCase(nil)
 					}
+				}
+			} footer: {
+				if let footer {
+					Text(footer)
 				}
 			}
 		}
@@ -183,6 +198,7 @@ struct RestoreView: View {
 				certificates: Set(preview.certificates.filter(\.isAvailable).map(\.id)),
 				importedApps: Set(preview.importedApps.filter(\.isAvailable).map(\.id)),
 				signedApps: Set(preview.signedApps.filter(\.isAvailable).map(\.id)),
+				accounts: Set(preview.accounts.filter(\.isAvailable).map(\.id)),
 				settings: preview.settingsCount > 0
 			)
 			_preview = preview
@@ -217,19 +233,32 @@ struct RestoreView: View {
 		Task { @MainActor in
 			do {
 				try await Storage.shared.restore(prepared, selection: selection, mode: mode)
-				Storage.discardPreparedRestore(prepared)
-
-				if selection.settings {
-					// in-memory copies such as the signing options would otherwise write the old values back
-					UIApplication.shared.suspendAndReopen()
-				} else {
-					_isRestoring = false
-					dismiss()
+				_finishRestore(selection)
+			} catch BackupError.accountsFailed {
+				let ok = UIAlertAction(title: .localized("OK"), style: .default) { _ in
+					_finishRestore(selection)
 				}
+				UIAlertController.showAlert(
+					title: .localized("Restore"),
+					message: BackupError.accountsFailed.localizedDescription,
+					actions: [ok]
+				)
 			} catch {
 				_isRestoring = false
 				UIAlertController.showAlertWithOk(title: .localized("Restore"), message: error.localizedDescription)
 			}
+		}
+	}
+
+	private func _finishRestore(_ selection: RestoreSelection) {
+		Storage.discardPreparedRestore(prepared)
+
+		if selection.settings || !selection.accounts.isEmpty {
+			// in-memory copies such as the signing options would otherwise write the old values back
+			UIApplication.shared.suspendAndReopen()
+		} else {
+			_isRestoring = false
+			dismiss()
 		}
 	}
 }

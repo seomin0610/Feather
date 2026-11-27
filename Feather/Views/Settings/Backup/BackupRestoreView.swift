@@ -11,6 +11,10 @@ struct BackupRestoreView: View {
 	@State private var _isBackupPresenting = false
 	@State private var _isPreparingRestore = false
 	@State private var _preparedRestore: PreparedRestore?
+	@State private var _lockedRestore: PreparedRestore?
+	@State private var _isPassphrasePresenting = false
+	@State private var _passphrase = ""
+	@State private var _passphraseMessage = ""
 
 	var body: some View {
 		NBList(.localized("Backup & Restore")) {
@@ -20,7 +24,6 @@ struct BackupRestoreView: View {
 			FileImporterRepresentableView(
 				allowedContentTypes: [.data],
 				onDocumentsPicked: { urls in
-					// the picker closes itself, the binding has to follow or the restore sheet can't open
 					_isImportingDatabasePresenting = false
 					guard let url = urls.first else { return }
 					_restore(from: url)
@@ -33,6 +36,18 @@ struct BackupRestoreView: View {
 		}
 		.sheet(item: $_preparedRestore) { prepared in
 			RestoreView(prepared: prepared)
+		}
+		.alert(.localized("Encrypted Backup"), isPresented: $_isPassphrasePresenting) {
+			SecureField(.localized("Password"), text: $_passphrase)
+			Button(.localized("Cancel"), role: .cancel) {
+				_cancelUnlock()
+			}
+			Button(.localized("Continue")) {
+				_unlock()
+			}
+			.disabled(_passphrase.isEmpty)
+		} message: {
+			Text(_passphraseMessage)
 		}
 	}
 }
@@ -89,13 +104,51 @@ extension BackupRestoreView {
 				case .database: try await Storage.prepareDatabaseRestore(from: url)
 				}
 				_isPreparingRestore = false
-				// let the file picker finish dismissing first
 				try? await Task.sleep(nanoseconds: 500_000_000)
-				_preparedRestore = prepared
+				if prepared.isLocked {
+					_lockedRestore = prepared
+					_passphrase = ""
+					_passphraseMessage = .localized("This backup is encrypted. Enter its password.")
+					_isPassphrasePresenting = true
+				} else {
+					_preparedRestore = prepared
+				}
 			} catch {
 				_isPreparingRestore = false
 				UIAlertController.showAlertWithOk(title: .localized("Restore"), message: error.localizedDescription)
 			}
 		}
+	}
+
+	private func _unlock() {
+		guard let locked = _lockedRestore else { return }
+		let passphrase = _passphrase
+		_passphrase = ""
+		_isPreparingRestore = true
+
+		Task { @MainActor in
+			do {
+				let prepared = try await Storage.unlockRestore(locked, passphrase: passphrase)
+				_lockedRestore = nil
+				_isPreparingRestore = false
+				_preparedRestore = prepared
+			} catch BackupError.wrongPassphrase {
+				_isPreparingRestore = false
+				_passphraseMessage = .localized("The password is incorrect.")
+				_isPassphrasePresenting = true
+			} catch {
+				_isPreparingRestore = false
+				_cancelUnlock()
+				UIAlertController.showAlertWithOk(title: .localized("Restore"), message: error.localizedDescription)
+			}
+		}
+	}
+
+	private func _cancelUnlock() {
+		_passphrase = ""
+		if let locked = _lockedRestore {
+			Storage.discardPreparedRestore(locked)
+		}
+		_lockedRestore = nil
 	}
 }

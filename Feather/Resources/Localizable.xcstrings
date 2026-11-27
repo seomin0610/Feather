@@ -14,6 +14,23 @@
         }
       }
     },
+    "%@ (password not included)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (password not included)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (비밀번호 미포함)"
+          }
+        }
+      }
+    },
     "%@ / %@" : {
       "localizations" : {
         "en" : {
@@ -901,6 +918,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "계정 설정"
+          }
+        }
+      }
+    },
+    "Accounts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정"
           }
         }
       }
@@ -2018,6 +2052,23 @@
         }
       }
     },
+    "App Store Account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Account"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store 계정"
+          }
+        }
+      }
+    },
     "App Store Download" : {
       "localizations" : {
         "ko" : {
@@ -2268,6 +2319,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple ID"
+          }
+        }
+      }
+    },
+    "Apple ID Password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple ID Password"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple ID 비밀번호"
           }
         }
       }
@@ -4290,6 +4358,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "调整应用的安装方式、压缩等级并对应用自定义。"
+          }
+        }
+      }
+    },
+    "Confirm Password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm Password"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀번호 확인"
           }
         }
       }
@@ -6756,6 +6841,23 @@
         }
       }
     },
+    "Encrypt Backup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encrypt Backup"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "백업 암호화"
+          }
+        }
+      }
+    },
     "Encrypted" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6786,6 +6888,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "암호화된 앱은 서명 후 열리지 않습니다. 먼저 복호화하거나 복호화된 IPA를 사용하세요."
+          }
+        }
+      }
+    },
+    "Encrypted Backup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encrypted Backup"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "암호화된 백업"
+          }
+        }
+      }
+    },
+    "Encrypting protects the certificate passwords in the backup and lets you include your App Store account and GitHub token." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encrypting protects the certificate passwords in the backup and lets you include your App Store account and GitHub token."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "암호화하면 백업에 들어가는 인증서 암호가 보호되고, App Store 계정과 GitHub 토큰도 함께 백업할 수 있습니다."
           }
         }
       }
@@ -11181,6 +11317,74 @@
         }
       }
     },
+    "Include" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "포함"
+          }
+        }
+      }
+    },
+    "Include App Store Account?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include App Store Account?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store 계정을 포함할까요?"
+          }
+        }
+      }
+    },
+    "Include Apple ID Password?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include Apple ID Password?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple ID 비밀번호를 포함할까요?"
+          }
+        }
+      }
+    },
+    "Include GitHub Token?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include GitHub Token?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub 토큰을 포함할까요?"
+          }
+        }
+      }
+    },
     "Incorrect verification code. Please try again." : {
       "localizations" : {
         "ko" : {
@@ -15052,6 +15256,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只使用本地地址"
+          }
+        }
+      }
+    },
+    "Only what you turn on is saved in the backup." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only what you turn on is saved in the backup."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켠 항목만 백업에 저장됩니다."
           }
         }
       }
@@ -19464,6 +19685,23 @@
         }
       }
     },
+    "Restoring an account replaces the one signed in now and restarts the app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restoring an account replaces the one signed in now and restarts the app."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정을 복원하면 지금 로그인된 계정이 대체되고 앱이 다시 시작됩니다."
+          }
+        }
+      }
+    },
     "Results" : {
       "localizations" : {
         "ko" : {
@@ -22968,6 +23206,23 @@
         }
       }
     },
+    "The accounts couldn't be restored." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The accounts couldn't be restored."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정을 복원하지 못했습니다."
+          }
+        }
+      }
+    },
     "The anisette server provides machine identity tokens required by Apple. Use the default unless you host your own." : {
       "localizations" : {
         "ko" : {
@@ -23014,6 +23269,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App Store 요청 서명기가 이미 닫혔습니다."
+          }
+        }
+      }
+    },
+    "The App Store session for %@ is saved in the backup. Anyone with the backup and its password can download apps with this account." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The App Store session for %@ is saved in the backup. Anyone with the backup and its password can download apps with this account."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 App Store 세션이 백업에 저장됩니다. 이 백업과 비밀번호를 가진 사람은 누구나 이 계정으로 앱을 받을 수 있습니다."
+          }
+        }
+      }
+    },
+    "The Apple ID password for %@ is saved in the backup. Anyone with the backup and its password can sign in to this Apple ID." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Apple ID password for %@ is saved in the backup. Anyone with the backup and its password can sign in to this Apple ID."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 Apple ID 비밀번호가 백업에 저장됩니다. 이 백업과 비밀번호를 가진 사람은 누구나 이 Apple ID에 로그인할 수 있습니다."
           }
         }
       }
@@ -23075,6 +23364,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "데이터베이스에는 앱, 인증서, 저장소 목록이 들어 있습니다. 인증서 파일은 서명에 쓰는 .p12와 .mobileprovision 파일이며, 포함하지 않으면 복원된 인증서는 제거됩니다."
+          }
+        }
+      }
+    },
+    "The database, certificate files, settings and accounts are encrypted with this password, app files aren't. Without the password the backup can't be restored." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The database, certificate files, settings and accounts are encrypted with this password, app files aren't. Without the password the backup can't be restored."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데이터베이스, 인증서 파일, 설정, 계정은 이 비밀번호로 암호화되고 앱 파일은 암호화되지 않습니다. 비밀번호를 잊으면 백업을 복원할 수 없습니다."
           }
         }
       }
@@ -23205,6 +23511,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅支持AltStore Repo。"
+          }
+        }
+      }
+    },
+    "The password is incorrect." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The password is incorrect."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀번호가 올바르지 않습니다."
+          }
+        }
+      }
+    },
+    "The passwords don't match." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The passwords don't match."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀번호가 일치하지 않습니다."
           }
         }
       }
@@ -23690,6 +24030,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이 백업이 손상되었습니다."
+          }
+        }
+      }
+    },
+    "This backup is encrypted. Enter its password." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This backup is encrypted. Enter its password."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "암호화된 백업입니다. 비밀번호를 입력하세요."
           }
         }
       }
@@ -24917,6 +25274,23 @@
         }
       }
     },
+    "Use at least %lld characters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use at least %lld characters."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld자 이상 입력하세요."
+          }
+        }
+      }
+    },
     "Use Semi Local" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25603,6 +25977,23 @@
         }
       }
     },
+    "Without the Apple ID password, a restored App Store session can't be renewed once it expires." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without the Apple ID password, a restored App Store session can't be renewed once it expires."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple ID 비밀번호를 빼면 복원한 App Store 세션이 만료됐을 때 갱신할 수 없습니다."
+          }
+        }
+      }
+    },
     "Yes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25806,6 +26197,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GitHub 토큰이 잘못되었거나 만료되었습니다. 설정 → 고급 → GitHub 토큰에서 다시 입력하세요."
+          }
+        }
+      }
+    },
+    "Your GitHub token is saved in the backup. Anyone with the backup and its password can use your GitHub account with it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your GitHub token is saved in the backup. Anyone with the backup and its password can use your GitHub account with it."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub 토큰이 백업에 저장됩니다. 이 백업과 비밀번호를 가진 사람은 누구나 이 토큰으로 GitHub 계정을 사용할 수 있습니다."
           }
         }
       }

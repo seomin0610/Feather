@@ -13,15 +13,28 @@ enum BackupItem: String, CaseIterable, Codable {
 	case certificates
 	case settings
 	case apps
+	case accounts
 }
 
 struct BackupManifest: Codable {
 	static let format = "feather-backup"
-	static let currentVersion = 1
+	static let currentVersion = 2
+
+	static func version(isEncrypted: Bool) -> Int {
+		isEncrypted ? 2 : 1
+	}
 
 	struct Database: Codable {
 		var path: String
 		var sha256: String
+	}
+
+	struct Encryption: Codable {
+		var cipher: String
+		var kdf: String
+		var rounds: Int
+		var salt: Data
+		var check: Data
 	}
 
 	var format: String
@@ -30,15 +43,54 @@ struct BackupManifest: Codable {
 	var appVersion: String?
 	var contents: [String]
 	var database: Database
+	var encryption: Encryption?
 
 	var items: Set<BackupItem> {
 		Set(contents.compactMap(BackupItem.init(rawValue:)))
 	}
 }
 
+enum BackupAccount: CaseIterable {
+	case appStore
+	case appStorePassword
+	case gitHub
+}
+
+struct BackupSecrets: Codable {
+	static let appStoreID = "appStore"
+	static let gitHubID = "github"
+
+	struct AppStore: Codable {
+		var account: AppStoreAccountInfo
+		var password: String?
+	}
+
+	var appStore: AppStore?
+	var gitHubToken: String?
+
+	var isEmpty: Bool {
+		appStore == nil && gitHubToken == nil
+	}
+
+	static func current(including accounts: Set<BackupAccount> = Set(BackupAccount.allCases)) -> BackupSecrets {
+		let account = accounts.contains(.appStore) ? AppStoreKeychain.load() : nil
+		return BackupSecrets(
+			appStore: account.map {
+				AppStore(
+					account: $0,
+					password: accounts.contains(.appStorePassword) ? AppStoreKeychain.loadPassword(for: $0.email) : nil
+				)
+			},
+			gitHubToken: accounts.contains(.gitHub) ? GitHubToken.current : nil
+		)
+	}
+}
+
 struct PreparedRestore: Identifiable {
 	let directory: URL
 	let manifest: BackupManifest
+	var isLocked = false
+	var secrets: BackupSecrets?
 
 	var id: URL { directory }
 }
@@ -58,6 +110,7 @@ struct BackupPreview {
 	var certificates: [Item] = []
 	var importedApps: [Item] = []
 	var signedApps: [Item] = []
+	var accounts: [Item] = []
 	var settingsCount = 0
 }
 
@@ -71,10 +124,11 @@ struct RestoreSelection {
 	var certificates: Set<String> = []
 	var importedApps: Set<String> = []
 	var signedApps: Set<String> = []
+	var accounts: Set<String> = []
 	var settings = false
 
 	var isEmpty: Bool {
-		sources.isEmpty && certificates.isEmpty && importedApps.isEmpty && signedApps.isEmpty && !settings
+		sources.isEmpty && certificates.isEmpty && importedApps.isEmpty && signedApps.isEmpty && accounts.isEmpty && !settings
 	}
 }
 
@@ -84,6 +138,8 @@ enum BackupError: LocalizedError {
 	case unsafePath(String)
 	case damaged
 	case archiveFailed
+	case wrongPassphrase
+	case accountsFailed
 
 	var errorDescription: String? {
 		switch self {
@@ -97,6 +153,10 @@ enum BackupError: LocalizedError {
 			return .localized("This backup is damaged.")
 		case .archiveFailed:
 			return .localized("The backup couldn't be created.")
+		case .wrongPassphrase:
+			return .localized("The password is incorrect.")
+		case .accountsFailed:
+			return .localized("The accounts couldn't be restored.")
 		}
 	}
 }
@@ -114,6 +174,8 @@ extension Storage {
 	private static let _certificatesFolder = "Certificates"
 	private static let _unsignedFolder = "Unsigned"
 	private static let _signedFolder = "Signed"
+	private static let _accountsName = "Accounts.bin"
+	private static let _unencryptedEntries: Set<String> = [_manifestName, _unsignedFolder, _signedFolder, _accountsName]
 	private static var _restoreWorkURL: URL {
 		FileManager.default.temporaryDirectory.appendingPathComponent("FeatherRestore", isDirectory: true)
 	}
@@ -174,15 +236,20 @@ extension Storage {
 	@MainActor
 	func createBackup(
 		including items: Set<BackupItem>,
+		accounts: Set<BackupAccount>,
+		passphrase: String?,
 		progress: @escaping @Sendable (Double) -> Void
 	) async throws -> URL {
+		if let passphrase, !BackupCrypto.isValidPassphrase(passphrase) {
+			throw BackupError.archiveFailed
+		}
+
 		let fileManager = FileManager.default
 		let staging = fileManager.temporaryDirectory
 			.appendingPathComponent("FeatherBackup-\(UUID().uuidString)", isDirectory: true)
 		try fileManager.createDirectoryIfNeeded(at: staging)
 
 		do {
-			// the context and the coordinator belong to the main queue
 			try exportDatabase(to: staging.appendingPathComponent(Self._databaseName))
 
 			let certificateUUIDs = getAllCertificates().compactMap(\.uuid)
@@ -191,10 +258,14 @@ extension Storage {
 			let settings = items.contains(.settings)
 				? try PropertyListSerialization.data(fromPropertyList: Self._settingsSnapshot(), format: .binary, options: 0)
 				: nil
+			let secrets = passphrase != nil && !accounts.isEmpty
+				? BackupSecrets.current(including: accounts)
+				: nil
 
 			let url = try await Task.detached(priority: .userInitiated) {
 				let fileManager = FileManager.default
 				var contents: [BackupItem] = [.database]
+				let databaseHash = try Self._sha256(of: staging.appendingPathComponent(Self._databaseName))
 
 				if items.contains(.certificates) {
 					try Self._copyEntries(certificateUUIDs, from: fileManager.certificates, to: staging.appendingPathComponent(Self._certificatesFolder))
@@ -210,16 +281,26 @@ extension Storage {
 					contents.append(.apps)
 				}
 
+				var encryption: BackupManifest.Encryption?
+				if let passphrase {
+					let (info, key) = try BackupCrypto.makeEncryption(passphrase: passphrase)
+					try BackupCrypto.encryptFiles(in: staging, skipping: Self._unencryptedEntries, key: key)
+					if let secrets, !secrets.isEmpty {
+						let sealed = try BackupCrypto.seal(JSONEncoder().encode(secrets), context: Self._accountsName, key: key)
+						try sealed.write(to: staging.appendingPathComponent(Self._accountsName))
+						contents.append(.accounts)
+					}
+					encryption = info
+				}
+
 				let manifest = BackupManifest(
 					format: BackupManifest.format,
-					version: BackupManifest.currentVersion,
+					version: BackupManifest.version(isEncrypted: encryption != nil),
 					createdAt: Date(),
 					appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
 					contents: contents.map(\.rawValue),
-					database: .init(
-						path: Self._databaseName,
-						sha256: try Self._sha256(of: staging.appendingPathComponent(Self._databaseName))
-					)
+					database: .init(path: Self._databaseName, sha256: databaseHash),
+					encryption: encryption
 				)
 				let encoder = JSONEncoder()
 				encoder.dateEncodingStrategy = .iso8601
@@ -298,22 +379,11 @@ extension Storage {
 					throw BackupError.unsafePath(manifest.database.path)
 				}
 
-				let database = directory.appendingPathComponent(_databaseName)
-				guard
-					fileManager.fileExists(atPath: database.path),
-					try _sha256(of: database).caseInsensitiveCompare(manifest.database.sha256) == .orderedSame
-				else {
-					throw BackupError.damaged
+				if let encryption = manifest.encryption {
+					try BackupCrypto.validate(encryption)
+					return PreparedRestore(directory: directory, manifest: manifest, isLocked: true)
 				}
-				do {
-					try validateDatabase(at: database)
-				} catch {
-					throw BackupError.damaged
-				}
-				if manifest.items.contains(.settings) {
-					_ = try _readSettings(in: directory)
-				}
-
+				try _validateContents(in: directory, manifest: manifest)
 				return PreparedRestore(directory: directory, manifest: manifest)
 			} catch {
 				try? fileManager.removeItem(at: directory)
@@ -323,6 +393,94 @@ extension Storage {
 				throw BackupError.damaged
 			}
 		}.value
+	}
+
+	static func unlockRestore(_ prepared: PreparedRestore, passphrase: String) async throws -> PreparedRestore {
+		guard prepared.isLocked, let encryption = prepared.manifest.encryption else { return prepared }
+
+		return try await Task.detached(priority: .userInitiated) {
+			let key = try BackupCrypto.unlock(encryption, passphrase: passphrase)
+			let directory = prepared.directory
+
+			do {
+				var unlocked = prepared
+				if prepared.manifest.items.contains(.accounts) {
+					unlocked.secrets = try _readSecrets(in: directory, key: key)
+				}
+				try BackupCrypto.decryptFiles(in: directory, skipping: _unencryptedEntries, key: key)
+				try _validateContents(in: directory, manifest: prepared.manifest)
+				unlocked.isLocked = false
+				return unlocked
+			} catch {
+				try? FileManager.default.removeItem(at: directory)
+				if error is BackupError {
+					throw error
+				}
+				throw BackupError.damaged
+			}
+		}.value
+	}
+
+	private static func _validateContents(in directory: URL, manifest: BackupManifest) throws {
+		let database = directory.appendingPathComponent(_databaseName)
+		guard
+			FileManager.default.fileExists(atPath: database.path),
+			try _sha256(of: database).caseInsensitiveCompare(manifest.database.sha256) == .orderedSame
+		else {
+			throw BackupError.damaged
+		}
+		do {
+			try validateDatabase(at: database)
+		} catch {
+			throw BackupError.damaged
+		}
+		if manifest.items.contains(.settings) {
+			_ = try _readSettings(in: directory)
+		}
+	}
+
+	private static func _readSecrets(in directory: URL, key: SymmetricKey) throws -> BackupSecrets {
+		let url = directory.appendingPathComponent(_accountsName)
+		defer { try? FileManager.default.removeItem(at: url) }
+
+		guard
+			let sealed = try? Data(contentsOf: url),
+			let data = try? BackupCrypto.open(sealed, context: _accountsName, key: key),
+			let secrets = try? JSONDecoder().decode(BackupSecrets.self, from: data)
+		else {
+			throw BackupError.damaged
+		}
+		return secrets
+	}
+
+	private static func _applySecrets(_ secrets: BackupSecrets, selection: Set<String>) throws {
+		if selection.contains(BackupSecrets.appStoreID), let appStore = secrets.appStore {
+			let previous = BackupSecrets.current().appStore
+			do {
+				try _storeAppStore(appStore)
+			} catch {
+				if let previous {
+					try? _storeAppStore(previous)
+				} else {
+					AppStoreKeychain.delete()
+				}
+				throw BackupError.accountsFailed
+			}
+		}
+		if selection.contains(BackupSecrets.gitHubID), let token = secrets.gitHubToken, !GitHubToken.save(token) {
+			throw BackupError.accountsFailed
+		}
+	}
+
+	private static func _storeAppStore(_ appStore: BackupSecrets.AppStore) throws {
+		let email = appStore.account.email
+		let password = appStore.password ?? AppStoreKeychain.loadPassword(for: email)
+
+		AppStoreKeychain.delete()
+		try AppStoreKeychain.save(appStore.account)
+		if let password {
+			try AppStoreKeychain.savePassword(password, for: email)
+		}
 	}
 
 	static func prepareDatabaseRestore(from url: URL) async throws -> PreparedRestore {
@@ -360,6 +518,7 @@ extension Storage {
 
 	@MainActor
 	func previewRestore(_ prepared: PreparedRestore) throws -> BackupPreview {
+		guard !prepared.isLocked else { throw BackupError.wrongPassphrase }
 		let backup = try _openBackup(prepared)
 		let context = backup.viewContext
 		let fileManager = FileManager.default
@@ -421,6 +580,26 @@ extension Storage {
 		preview.importedApps = apps(Imported.self, folder: Self._unsignedFolder, onDevice: fileManager.unsigned, existing: existingImported)
 		preview.signedApps = apps(Signed.self, folder: Self._signedFolder, onDevice: fileManager.signed, existing: existingSigned)
 
+		if let appStore = prepared.secrets?.appStore {
+			let email = appStore.account.email
+			preview.accounts.append(.init(
+				id: BackupSecrets.appStoreID,
+				title: .localized("App Store"),
+				detail: appStore.password == nil ? .localized("%@ (password not included)", arguments: email) : email,
+				isAvailable: true,
+				exists: AppStoreKeychain.load()?.email == email
+			))
+		}
+		if let token = prepared.secrets?.gitHubToken {
+			preview.accounts.append(.init(
+				id: BackupSecrets.gitHubID,
+				title: .localized("GitHub Token"),
+				detail: GitHubToken.masked(token),
+				isAvailable: true,
+				exists: GitHubToken.current == token
+			))
+		}
+
 		if prepared.manifest.items.contains(.settings), let settings = try? Self._readSettings(in: directory) {
 			preview.settingsCount = settings.keys.filter(Self.isBackupSettingsKey).count
 		}
@@ -429,6 +608,7 @@ extension Storage {
 
 	@MainActor
 	func restore(_ prepared: PreparedRestore, selection: RestoreSelection, mode: RestoreMode) async throws {
+		guard !prepared.isLocked else { throw BackupError.wrongPassphrase }
 		let backup = try _openBackup(prepared)
 		let backupContext = backup.viewContext
 		let directory = prepared.directory
@@ -532,6 +712,10 @@ extension Storage {
 
 		if selection.settings, let settings = try? Self._readSettings(in: directory) {
 			Self._applySettings(settings)
+		}
+
+		if let secrets = prepared.secrets, !selection.accounts.isEmpty {
+			try Self._applySecrets(secrets, selection: selection.accounts)
 		}
 	}
 

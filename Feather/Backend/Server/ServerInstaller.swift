@@ -75,20 +75,7 @@ class ServerInstaller: Identifiable, ObservableObject {
 				}
 				
 				self._updateStatus(.sendingPayload)
-				
-				return req.fileio.streamFile(
-					at: packageUrl.path
-				) { result in
-					switch result {
-					case .success:
-						Logger.install.notice("Payload sent")
-						self._updateStatus(.installing)
-					case .failure(let error):
-						Logger.install.error("Payload failed: \(String(describing: error), privacy: .public)")
-						self._updateStatus(.broken(error))
-					}
-
-				}
+				return self._payload(packageUrl, for: req)
 			case "/install":
 				var headers = HTTPHeaders()
 				headers.add(name: .contentType, value: "text/html")
@@ -99,6 +86,57 @@ class ServerInstaller: Identifiable, ObservableObject {
 		}
 	}
 	
+	private func _payload(_ file: URL, for req: Request) -> Response {
+		let response = req.fileio.streamFile(at: file.path) { [weak self] result in
+			switch result {
+			case .success:
+				self?._updateUpload(1)
+			case .failure(let error):
+				Logger.install.error("Payload stream ended early: \(String(describing: error), privacy: .public)")
+			}
+			self?._updateStatus(.installing)
+		}
+		guard
+			response.status == .ok || response.status == .partialContent,
+			let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init),
+			size > 0
+		else {
+			return response
+		}
+		
+		let bounds = response.headers.first(name: .contentRange)?
+			.split(whereSeparator: { " -/".contains($0) })
+			.compactMap { Int64($0) } ?? []
+		let start = bounds.count == 3 ? bounds[0] : 0
+		let end = bounds.count == 3 ? bounds[1] + 1 : size
+		
+		response.body = .init(managedAsyncStream: { [weak self] writer in
+			var handle: FileIO.FileChunks?
+			var sent = start
+			var percent = -1
+			do {
+				let chunks = try await req.fileio.readFile(at: file.path, chunkSize: 1 << 20, offset: start, byteCount: Int(end - start))
+				handle = chunks
+				for try await chunk in chunks {
+					try await writer.writeBuffer(chunk)
+					sent += Int64(chunk.readableBytes)
+					if Int(sent * 100 / size) != percent {
+						percent = Int(sent * 100 / size)
+						self?._updateUpload(Double(sent) / Double(size))
+					}
+				}
+			} catch {
+				try? await handle?.closeHandle()
+				Logger.install.error("Payload stream ended early at \(sent)/\(size): \(String(describing: error), privacy: .public)")
+				self?._updateStatus(.installing)
+				throw error
+			}
+			Logger.install.notice("Payload sent (\(start)-\(end)/\(size))")
+			self?._updateStatus(.installing)
+		}, count: Int(end - start), byteBufferAllocator: req.byteBufferAllocator)
+		return response
+	}
+	
 	private func _shutdownServer() {
 		guard _needsShutdown else { return }
 		
@@ -107,12 +145,20 @@ class ServerInstaller: Identifiable, ObservableObject {
 		_server?.shutdown()
 	}
 	
-	private func _updateStatus(_ newStatus: InstallerStatusViewModel.InstallerStatus) {
+	nonisolated private func _updateStatus(_ newStatus: InstallerStatusViewModel.InstallerStatus) {
 		DispatchQueue.main.async {
-			self.viewModel.status = newStatus
+			MainActor.assumeIsolated { self.viewModel.status = newStatus }
 		}
 	}
 		
+	nonisolated private func _updateUpload(_ fraction: Double) {
+		DispatchQueue.main.async {
+			MainActor.assumeIsolated {
+				if fraction > self.viewModel.uploadProgress { self.viewModel.uploadProgress = fraction }
+			}
+		}
+	}
+	
 	func getServerMethod() -> Int {
 		serverMethod
 	}

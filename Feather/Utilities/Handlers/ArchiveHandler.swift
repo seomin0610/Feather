@@ -20,11 +20,13 @@ final class ArchiveHandler: NSObject {
 	private var _appUrl: URL?
 	
 	private var _app: AppInfoPresentable
+	private let _appUrlOverride: URL?
 	private let _uniqueWorkDir: URL
 	
-	init(app: AppInfoPresentable, viewModel: InstallerStatusViewModel) {
+	init(app: AppInfoPresentable, viewModel: InstallerStatusViewModel, appUrl: URL? = nil) {
 		self.viewModel = viewModel
 		self._app = app
+		self._appUrlOverride = appUrl
 		self._uniqueWorkDir = _fileManager.temporaryDirectory
 			.appendingPathComponent("FeatherInstall_\(_uuid)", isDirectory: true)
 		
@@ -32,7 +34,7 @@ final class ArchiveHandler: NSObject {
 	}
 	
 	func move() async throws {
-		guard let appUrl = Storage.shared.getAppDirectory(for: _app) else {
+		guard let appUrl = _appUrlOverride ?? Storage.shared.getAppDirectory(for: _app) else {
 			throw SigningFileHandlerError.appNotFound
 		}
 		

@@ -27,10 +27,12 @@ struct InstallPreviewView: View {
 	@StateObject var installer: ServerInstaller
 	
 	@State var isSharing: Bool
+	var appUrl: URL?
 	
-	init(app: AppInfoPresentable, isSharing: Bool = false) {
+	init(app: AppInfoPresentable, isSharing: Bool = false, appUrl: URL? = nil) {
 		self.app = app
 		self.isSharing = isSharing
+		self.appUrl = appUrl
 		let viewModel = InstallerStatusViewModel(isIdevice: UserDefaults.standard.integer(forKey: "Feather.installationMethod") == 1)
 		self._viewModel = StateObject(wrappedValue: viewModel)
 		self._installer = StateObject(wrappedValue: try! ServerInstaller(app: app, viewModel: viewModel))
@@ -92,13 +94,16 @@ struct InstallPreviewView: View {
 					_isWebviewPresenting = false
 				}
 				
-				if case .installing = newStatus {
+				switch newStatus {
+				case .sendingPayload where !_installsThroughServer, .installing:
 					if progressTask == nil {
 						progressTask = startInstallProgressPolling(
 							bundleID: app.identifier!,
 							viewModel: viewModel
 						)
 					}
+				default:
+					break
 				}
 				
 				switch newStatus {
@@ -158,6 +163,7 @@ struct InstallPreviewView: View {
 		ZStack {
 			if viewModel.isCompleted, !_installsThroughServer {
 				Button {
+					dismiss()
 					UIApplication.openApp(with: app.identifier ?? "")
 				} label: {
 					NBButton("Open", systemImage: "", style: .text)
@@ -184,7 +190,7 @@ struct InstallPreviewView: View {
 		case .sendingPayload:
 			return .localized("Preparing Self-Update (%lld%%)", arguments: Int(viewModel.installProgress * 100))
 		case .completed:
-			return .localized("Tap Install after Feather closes to start the update!")
+			return .localized("Tap Install once Feather closes")
 		default:
 			return viewModel.statusLabel
 		}
@@ -207,7 +213,7 @@ struct InstallPreviewView: View {
 		_logInstallContext()
 
 		Task.detached {
-			let handler = await ArchiveHandler(app: app, viewModel: viewModel)
+			let handler = await ArchiveHandler(app: app, viewModel: viewModel, appUrl: appUrl)
 			let servesPackage = await MainActor.run { !isSharing && !installsThroughServer && _installationMethod == 0 }
 			
 			do {
@@ -225,14 +231,17 @@ struct InstallPreviewView: View {
 							viewModel.status = .ready
 						}
 						
-						if case .installing = await viewModel.status {
-							let task = await startInstallProgressPolling(
-								bundleID: app.identifier!,
-								viewModel: viewModel
-							)
-
-							await MainActor.run {
-								progressTask = task
+						await MainActor.run {
+							switch viewModel.status {
+							case .sendingPayload, .installing:
+								if progressTask == nil {
+									progressTask = startInstallProgressPolling(
+										bundleID: app.identifier!,
+										viewModel: viewModel
+									)
+								}
+							default:
+								break
 							}
 						}
 					} else if await _installationMethod == 1 {
@@ -363,21 +372,23 @@ struct InstallPreviewView: View {
 		viewModel: InstallerStatusViewModel
 	) -> Task<Void, Never> {
 
-		Task.detached(priority: .background) {
-			var hasStarted = false
+		let version = app.version
+		let stalledMessage: String = .localized("iOS stopped installing the app. If a copy is already installed, delete it and try again.")
+
+		return Task.detached(priority: .utility) {
+			var deliveredAt: Date?
+			var startedAt: Date?
+			var peak = 0.0
+			var last = 0.0
+			var lastUpload = 0.0
+			var lastChange = Date()
+			var zeroSince: Date?
 			var lastLogged: String?
 
 			while !Task.isCancelled {
-				let progressObject = await UIApplication.installProgress(for: bundleID)
-				let rawProgress = progressObject ?? 0.0
-
-				if rawProgress > 0 {
-					hasStarted = true
-				}
-
-				let progress = await hasStarted
-					? _normalizeInstallProgress(rawProgress)
-					: 0.0
+				let progressObject = UIApplication.installProgress(for: bundleID)
+				let raw = progressObject ?? 0.0
+				let now = Date()
 
 				let logged = progressObject.map { String(format: "%.2f", $0) } ?? "none"
 				if logged != lastLogged {
@@ -385,25 +396,74 @@ struct InstallPreviewView: View {
 					lastLogged = logged
 				}
 
-				await MainActor.run {
-					viewModel.installProgress = progress
+				let upload = await MainActor.run {
+					let value = Self._normalizeInstallProgress(raw, upload: viewModel.uploadProgress)
+					if value > viewModel.installProgress { viewModel.installProgress = value }
+					return viewModel.uploadProgress
+				}
+				let delivered = upload >= 1
+				if delivered, deliveredAt == nil { deliveredAt = now }
+
+				if startedAt == nil, raw > 0, delivered || raw > 0.6 { startedAt = now }
+				if raw != last || upload != lastUpload {
+					last = raw
+					lastUpload = upload
+					lastChange = now
+				}
+				peak = max(peak, raw)
+				zeroSince = raw == 0 ? zeroSince ?? now : nil
+
+				var endReason: String?
+				if startedAt != nil, let zeroSince, now.timeIntervalSince(zeroSince) > 2 {
+					endReason = "progress ended"
+				} else if startedAt == nil, let deliveredAt, now.timeIntervalSince(deliveredAt) > 20 {
+					endReason = "progress hidden"
+				} else if startedAt != nil || !delivered, now.timeIntervalSince(lastChange) > 120 {
+					endReason = "stalled"
 				}
 
-				if hasStarted && rawProgress == 0 {
-					await MainActor.run {
-						viewModel.installProgress = 1.0
-						viewModel.status = .completed(.success(()))
+				if let endReason {
+					let installed = Self._installedVersion(bundleID)
+					Logger.install.notice("Install watch ended (\(endReason, privacy: .public)), peak=\(peak), installed=\(installed ?? "none", privacy: .public)")
+
+					if endReason == "stalled", installed == nil || installed != version {
+						await MainActor.run {
+							viewModel.status = .broken(NSError(domain: "Install", code: -1, userInfo: [NSLocalizedDescriptionKey: stalledMessage]))
+						}
+					} else {
+						await MainActor.run {
+							viewModel.installProgress = 1.0
+							viewModel.status = .completed(.success(()))
+						}
 					}
 					break
 				}
 
-				try? await Task.sleep(nanoseconds: 1_000_000) // 1 ms
+				let isLongInstall = startedAt.map { now.timeIntervalSince($0) > 5 } ?? false
+				try? await Task.sleep(nanoseconds: isLongInstall ? 250_000_000 : 50_000_000)
 			}
 		}
 	}
 
-	private func _normalizeInstallProgress(_ rawProgress: Double) -> Double {
-		min(1.0, max(0.0, (rawProgress - 0.6) / 0.3))
+	nonisolated private static func _normalizeInstallProgress(_ rawProgress: Double, upload: Double) -> Double {
+		min(1.0, max(0.0, max(upload * 0.6, rawProgress) / 0.9))
+	}
+
+	nonisolated private static func _installedVersion(_ bundleID: String) -> String? {
+		let selector = NSSelectorFromString("applicationProxyForIdentifier:")
+
+		guard
+			let proxyClass = NSClassFromString("LSApplicationProxy") as? NSObject.Type,
+			proxyClass.responds(to: selector),
+			let proxy = proxyClass.perform(selector, with: bundleID)?.takeUnretainedValue() as? NSObject,
+			proxy.responds(to: NSSelectorFromString("isInstalled")),
+			(proxy.value(forKey: "isInstalled") as? Bool) == true,
+			proxy.responds(to: NSSelectorFromString("shortVersionString"))
+		else {
+			return nil
+		}
+
+		return proxy.value(forKey: "shortVersionString") as? String
 	}
 
 	private func _logInstallContext() {

@@ -45,9 +45,14 @@ final class Storage: ObservableObject {
 	}
 	
 	// MARK: Import / Export
-	static let pendingImportStoreURL = NSPersistentContainer.defaultDirectoryURL().appendingPathComponent("FeatherImport.sqlite")
-
 	func exportDatabase() throws -> URL {
+		let date = Date().formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
+		let url = FileManager.default.temporaryDirectory.appendingPathComponent("Feather-\(date).sqlite")
+		try exportDatabase(to: url)
+		return url
+	}
+
+	func exportDatabase(to url: URL) throws {
 		if context.hasChanges {
 			try context.save()
 		}
@@ -56,8 +61,6 @@ final class Storage: ObservableObject {
 			throw CocoaError(.fileNoSuchFile)
 		}
 
-		let date = Date().formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
-		let url = FileManager.default.temporaryDirectory.appendingPathComponent("Feather-\(date).sqlite")
 		_removeStoreFiles(at: url)
 
 		try container.persistentStoreCoordinator.replacePersistentStore(
@@ -67,7 +70,6 @@ final class Storage: ObservableObject {
 			sourceOptions: nil,
 			ofType: NSSQLiteStoreType
 		)
-		return url
 	}
 
 	static func validateDatabase(at url: URL) throws {
@@ -80,27 +82,19 @@ final class Storage: ObservableObject {
 		}
 	}
 
-	static func stageDatabaseImport(from url: URL) throws {
-		let fileManager = FileManager.default
-		try fileManager.createDirectoryIfNeeded(at: pendingImportStoreURL.deletingLastPathComponent())
-		try fileManager.removeFileIfNeeded(at: pendingImportStoreURL)
-		try fileManager.copyItem(at: url, to: pendingImportStoreURL)
-	}
-
 	/// Runs before the store is loaded, so no live objects point at the replaced store.
 	private func _replaceStoreIfPending() {
 		let defaults = UserDefaults.standard
 
-		if FileManager.default.fileExists(atPath: Self.pendingImportStoreURL.path) {
-			_replaceStore(with: Self.pendingImportStoreURL)
-		} else if defaults.bool(forKey: Self.pendingFeatherPlusMigrationKey), Self.hasFeatherPlusData {
+		if defaults.bool(forKey: Self.pendingFeatherPlusMigrationKey), Self.hasFeatherPlusData {
 			defaults.removeObject(forKey: Self.pendingFeatherPlusMigrationKey)
-			_replaceStore(with: Self.featherPlusStoreURL)
+			replaceStore(with: Self.featherPlusStoreURL)
 		}
 	}
 
-	private func _replaceStore(with source: URL) {
-		guard let destination = container.persistentStoreDescriptions.first?.url else { return }
+	@discardableResult
+	func replaceStore(with source: URL) -> Bool {
+		guard let destination = container.persistentStoreDescriptions.first?.url else { return false }
 		defer { _removeStoreFiles(at: source) }
 
 		do {
@@ -112,8 +106,10 @@ final class Storage: ObservableObject {
 				sourceOptions: nil,
 				ofType: NSSQLiteStoreType
 			)
+			return true
 		} catch {
 			print("Failed to replace database from \(source.lastPathComponent): \(error)")
+			return false
 		}
 	}
 

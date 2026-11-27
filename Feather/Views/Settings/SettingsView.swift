@@ -15,8 +15,7 @@ import OSLog
 // MARK: - View
 struct SettingsView: View {
 	@AppStorage("feather.selectedCert") private var _storedSelectedCert: Int = 0
-	@State private var _currentIcon: String? = UIApplication.shared.alternateIconName
-	@State private var _isImportingDatabasePresenting = false
+	@State private var _isExportingLogs = false
 	
 	// MARK: Fetch
 	@FetchRequest(
@@ -75,15 +74,46 @@ struct SettingsView: View {
 					NavigationLink(destination: InstallationView()) {
 						Label(.localized("Installation"), systemImage: "arrow.down.circle")
 					}
+				} footer: {
+					Text(.localized("Configure how apps are installed, their zip compression level, and custom modifications."))
+				}
+
+				NBSection(.localized("App Store")) {
+					NavigationLink(destination: StoreAccessView()) {
+						Label(.localized("App Store Download"), systemImage: "arrow.down.app")
+					}
+				}
+
+				_directories()
+
+				NBSection(.localized("Advanced")) {
 					NavigationLink(destination: RemoteView()) {
 						Label(.localized("Remote CLI"), systemImage: "terminal")
 					}
-				} footer: {
-					Text(.localized("Configure the apps way of installing, its zip compression levels, and custom modifications to apps."))
+					NavigationLink(destination: BackupRestoreView()) {
+						Label(.localized("Backup & Restore"), systemImage: "externaldrive")
+					}
+					NavigationLink(destination: GitHubSettingsView()) {
+						Label {
+							Text(.localized("GitHub Token"))
+						} icon: {
+							Image("GitHubMark").renderingMode(.template)
+						}
+					}
+					Button {
+						_exportLogs()
+					} label: {
+						HStack {
+							Label(.localized("Export Logs"), systemImage: "doc.text")
+							Spacer()
+							if _isExportingLogs {
+								ProgressView()
+							}
+						}
+					}
+					.disabled(_isExportingLogs)
 				}
-                
-				_directories()
-                
+
 				Section {
 					NavigationLink(destination: ResetView()) {
 						Label(.localized("Reset"), systemImage: "trash")
@@ -91,8 +121,6 @@ struct SettingsView: View {
 				} footer: {
 					Text(.localized("Reset the applications sources, certificates, apps, and general contents."))
 				}
-				
-				_database()
 
 				#if DEBUG
 				Section {
@@ -131,16 +159,6 @@ struct SettingsView: View {
 				}
 				#endif
 			}
-			.sheet(isPresented: $_isImportingDatabasePresenting) {
-				FileImporterRepresentableView(
-					allowedContentTypes: [.data],
-					onDocumentsPicked: { urls in
-						guard let url = urls.first else { return }
-						_importDatabase(from: url)
-					}
-				)
-				.ignoresSafeArea()
-			}
 		}
 	}
 }
@@ -161,14 +179,13 @@ extension SettingsView {
 			Button(.localized("Submit Feedback"), systemImage: "safari") {
 				UIApplication.open(URL(string: "\(_githubUrl)/issues/new/choose")!)
 			}
-			Button(.localized("GitHub Repository"), systemImage: "safari") {
+			Button {
 				UIApplication.open(_githubUrl)
-			}
-			Button(.localized("Export Logs"), systemImage: "doc.text") {
-				do {
-					UIActivityViewController.show(activityItems: [try Logger.exportLogs()])
-				} catch {
-					UIAlertController.showAlertWithOk(title: .localized("Export Logs"), message: error.localizedDescription)
+			} label: {
+				Label {
+					Text(.localized("GitHub Repository"))
+				} icon: {
+					Image("GitHubMark").renderingMode(.template)
 				}
 			}
 		} footer: {
@@ -176,55 +193,17 @@ extension SettingsView {
 		}
 	}
     
-	@ViewBuilder
-	private func _database() -> some View {
-		Section {
-			Button(.localized("Export Database"), systemImage: "square.and.arrow.up") {
-				do {
-					UIActivityViewController.show(activityItems: [try Storage.shared.exportDatabase()])
-				} catch {
-					UIAlertController.showAlertWithOk(title: .localized("Error"), message: error.localizedDescription)
-				}
-			}
-			Button(.localized("Import Database"), systemImage: "square.and.arrow.down") {
-				_isImportingDatabasePresenting = true
-			}
-
-			if Storage.hasFeatherPlusData {
-				Button(.localized("Migrate from FeatherPlus"), systemImage: "arrow.down.doc") {
-					ResetView.resetAlert(
-						title: .localized("Migrate from FeatherPlus"),
-						message: .localized("FeatherPlus data was found. Migrating replaces the current apps, certificates and sources with it and restarts the app.")
-					) {
-						UserDefaults.standard.set(true, forKey: Storage.pendingFeatherPlusMigrationKey)
-					}
-				}
-			}
-		} footer: {
-			Text(.localized("The database holds your lists of apps, certificates and sources, not the files themselves. Importing replaces the current database and restarts the app."))
-		}
-	}
-
-	private func _importDatabase(from url: URL) {
-		do {
-			try Storage.validateDatabase(at: url)
-		} catch {
-			UIAlertController.showAlertWithOk(
-				title: .localized("Import Database"),
-				message: .localized("This file isn't a Feather database.")
-			)
-			return
-		}
-
-		DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-			ResetView.resetAlert(
-				title: .localized("Import Database"),
-				message: .localized("The current apps, certificates and sources will be replaced with the imported ones and the app will restart.")
-			) {
-				do {
-					try Storage.stageDatabaseImport(from: url)
-				} catch {
-					print("Failed to stage database import: \(error)")
+	private func _exportLogs() {
+		_isExportingLogs = true
+		Task.detached(priority: .userInitiated) {
+			let result = Result { try Logger.exportLogs() }
+			await MainActor.run {
+				_isExportingLogs = false
+				switch result {
+				case .success(let url):
+					UIActivityViewController.show(activityItems: [url])
+				case .failure(let error):
+					UIAlertController.showAlertWithOk(title: .localized("Export Logs"), message: error.localizedDescription)
 				}
 			}
 		}

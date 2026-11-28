@@ -166,7 +166,7 @@ struct InstallPreviewView: View {
 					dismiss()
 					UIApplication.openApp(with: app.identifier ?? "")
 				} label: {
-					NBButton("Open", systemImage: "", style: .text)
+					NBButton(.localized("Open"), style: .text)
 				}
 				.padding()
 				.compatTransition()

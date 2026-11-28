@@ -253,6 +253,9 @@ def call(method, path, body=None, upload=None, query=None, timeout=900, raw=Fals
 
     try:
         response = urllib.request.urlopen(request, timeout=timeout)
+        if raw:
+            return response
+        payload = response.read().decode()
     except urllib.error.HTTPError as error:
         if error.code in quiet:
             return None
@@ -264,10 +267,10 @@ def call(method, path, body=None, upload=None, query=None, timeout=900, raw=Fals
         sys.exit("%s %s: %s" % (error.code, error.reason, detail))
     except urllib.error.URLError as error:
         sys.exit("Cannot reach %s: %s (is Feather open with Remote CLI on?)" % (host, error.reason))
+    except ConnectionError:
+        sys.exit("Feather closed the connection on the device. If it's restarting or updating "
+                 "itself, give it a moment, open it again and you're good to go.")
 
-    if raw:
-        return response
-    payload = response.read().decode()
     return json.loads(payload) if payload else {}
 
 
@@ -586,6 +589,11 @@ def install(uuid):
             while result is None:
                 time.sleep(1)
                 result = call("POST", path, timeout=60, quiet=(409,))
+
+    if result.get("selfUpdate"):
+        print("Feather is updating itself, so it'll close on the device in a moment. If iOS asks, "
+              "tap Install, then open Feather again. See you on the new version!")
+        return
 
     print(result.get("message", "ok"))
     watch_install(uuid)

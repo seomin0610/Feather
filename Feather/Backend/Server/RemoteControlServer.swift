@@ -299,6 +299,7 @@ extension RemoteControlServer {
 	struct OkModel: Content {
 		let ok: Bool
 		var message: String? = nil
+		var selfUpdate: Bool? = nil
 	}
 }
 
@@ -349,8 +350,7 @@ extension RemoteControlServer {
 		}
 
 		app.post("v1", "apps", ":uuid", "install") { req async throws -> OkModel in
-			let uuid = try req.parameters.require("uuid")
-			return OkModel(ok: true, message: try await Self._install(uuid: uuid))
+			try await Self._install(uuid: req.parameters.require("uuid"))
 		}
 
 		app.get("v1", "apps", ":uuid", "progress") { req async throws -> ProgressModel in
@@ -766,28 +766,33 @@ extension RemoteControlServer {
 	}
 
 	@discardableResult
-	private static func _install(uuid: String) async throws -> String {
-		let app = try await MainActor.run { () -> AppInfoPresentable? in
+	private static func _install(uuid: String) async throws -> OkModel {
+		let (app, started) = try await MainActor.run { () -> (AppInfoPresentable, OkModel?) in
 			guard let app = _find(uuid) else {
 				throw Abort(.notFound, reason: "No app with uuid \(uuid)")
 			}
 
 			guard UIApplication.shared.applicationState == .active else {
-				return app
+				return (app, nil)
 			}
 
 			shared._askedToOpen.remove(uuid)
 			UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [_reminder(uuid)])
 			NotificationCenter.default.post(name: Notification.Name("Feather.installApp"), object: uuid)
-			return nil
+
+			return (app, OkModel(
+				ok: true,
+				message: "Install started on the device",
+				selfUpdate: app.identifier == Bundle.main.bundleIdentifier
+			))
 		}
 
-		guard let app else {
-			return "Install started on the device"
+		if let started {
+			return started
 		}
 
 		if try await shared._installInBackground(app, uuid: uuid) {
-			return "Install prompt is up on the device, tap Install"
+			return OkModel(ok: true, message: "Install prompt is up on the device, tap Install")
 		}
 
 		await shared._askToOpen(app, uuid: uuid)

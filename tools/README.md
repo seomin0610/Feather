@@ -100,7 +100,7 @@ JSON over HTTP, everything under `/v1`. Every route needs `Authorization: Bearer
 | DELETE | `/v1/apps/{uuid}` | | `{ok: true}` |
 | GET | `/v1/apps/{uuid}/ipa` | | the packaged ipa |
 | POST | `/v1/apps/{uuid}/sign` | `{certificate, name, identifier, version, install}` | the signed app |
-| POST | `/v1/apps/{uuid}/install` | | `{ok: true}` |
+| POST | `/v1/apps/{uuid}/install` | | `{ok, message, selfUpdate}`, `selfUpdate` when Feather is installing itself and is about to close |
 | GET | `/v1/apps/{uuid}/progress` | | `{identifier, progress}` while installd works |
 | GET | `/v1/certificates` | | `{certificates: [...], selected: n}` |
 | POST | `/v1/certificates` | `{p12, provision, password, name, makeDefault}` (base64) | the certificate list |

@@ -65,6 +65,11 @@ cli.time.sleep, cli.watch_install = (lambda _: None), WATCHED.append
 
 cli.install("u1")
 assert ANSWERS == [] and WATCHED == ["u1"]
+
+ANSWERS = [{"message": "ok", "selfUpdate": True}]
+WATCHED.clear()
+cli.install("feather")
+assert ANSWERS == [] and WATCHED == []
 cli.time.sleep, cli.watch_install = REAL_SLEEP, REAL_WATCH
 
 # MARK: pairing

@@ -81,75 +81,90 @@ final class AppStoreAuthenticator: NSObject {
 		var attempt = 1
 		while attempt <= Self._maxAttempts {
 			defer { attempt += 1 }
-			var transientSends = 0
-			var response: (outcome: _Outcome, http: HTTPURLResponse)
+			let (plist, http) = try await _sendUntilPlist(
+				to: &endpoint,
+				redirects: &redirects,
+				email: email,
+				password: useCode ? password + code : password,
+				attempt: attempt,
+				guid: guid,
+				anisetteHeaders: anisetteHeaders,
+				signer: signer
+			)
 
-			sendLoop: while true {
-				response = try await _send(
-					to: endpoint,
-					email: email,
-					password: useCode ? password + code : password,
-					attempt: attempt,
-					guid: guid,
-					anisetteHeaders: anisetteHeaders,
-					signer: signer
-				)
+			let failureType = plist["failureType"] as? String ?? ""
+			let message = plist["customerMessage"] as? String ?? ""
 
-				switch response.outcome {
-				case .redirect(let location):
-					redirects += 1
-					guard redirects <= Self._maxRedirects else {
-						throw AppStoreLoginError.unknownError(message: .localized("iTunes redirected the sign-in somewhere unexpected."))
-					}
-					Logger.misc.info("[AppStoreAuth] redirected to \(location.host ?? "?", privacy: .public)")
-					endpoint = location
-				case .retry:
-					transientSends += 1
-					guard transientSends < Self._maxTransientSends else {
-						throw AppStoreLoginError.unknownError(message: .localized("Apple is temporarily limiting App Store sign-in requests. Wait a few minutes and try again, or switch networks."))
-					}
-					let delay = try Self._retryDelay(after: transientSends, response: response.http)
-					Logger.misc.info("[AppStoreAuth] front end turned the request away (HTTP \(response.http.statusCode, privacy: .public)); retrying in \(delay)s")
-					try await Task.sleep(nanoseconds: delay * 1_000_000_000)
-					_resetConnection()
-				case .plist:
-					break sendLoop
-				}
-			}
-
-			switch response.outcome {
-			case .redirect, .retry:
+			if failureType == Self._failureInvalidCredentials, attempt == 1 {
 				continue
-			case .plist(let plist):
-				let failureType = plist["failureType"] as? String ?? ""
-				let message = plist["customerMessage"] as? String ?? ""
-
-				if failureType == Self._failureInvalidCredentials, attempt == 1 {
+			}
+			if failureType.isEmpty, message == Self._messageBadLogin {
+				if !useCode, !code.isEmpty {
+					useCode = true
 					continue
 				}
-				if failureType.isEmpty, message == Self._messageBadLogin {
-					if !useCode, !code.isEmpty {
-						useCode = true
-						continue
-					}
-					throw code.isEmpty
-						? AppStoreLoginError.verificationCodeRequired
-						: AppStoreLoginError.verificationCodeRejected
-				}
-				if message == Self._messageAccountDisabled {
-					throw AppStoreLoginError.unknownError(message: .localized("This Apple ID is disabled."))
-				}
-				if !failureType.isEmpty {
-					Logger.misc.error("[AppStoreAuth] failureType=\(failureType, privacy: .public)")
-					throw AppStoreLoginError.unknownError(message: message.isEmpty
-						? .localized("iTunes rejected the sign-in (failure %@).", arguments: failureType)
-						: message)
-				}
-				return try Self._result(from: plist, http: response.http)
+				throw code.isEmpty
+					? AppStoreLoginError.verificationCodeRequired
+					: AppStoreLoginError.verificationCodeRejected
 			}
+			if message == Self._messageAccountDisabled {
+				throw AppStoreLoginError.unknownError(message: .localized("This Apple ID is disabled."))
+			}
+			if !failureType.isEmpty {
+				Logger.misc.error("[AppStoreAuth] failureType=\(failureType, privacy: .public)")
+				throw AppStoreLoginError.unknownError(message: message.isEmpty
+					? .localized("iTunes rejected the sign-in (failure %@).", arguments: failureType)
+					: message)
+			}
+			return try Self._result(from: plist, http: http)
 		}
 
 		throw AppStoreLoginError.unknownError(message: .localized("iTunes rejected the sign-in (failure %@).", arguments: Self._failureInvalidCredentials))
+	}
+
+	private func _sendUntilPlist(
+		to endpoint: inout URL,
+		redirects: inout Int,
+		email: String,
+		password: String,
+		attempt: Int,
+		guid: String,
+		anisetteHeaders: [String: String],
+		signer: AppStoreActionSigner
+	) async throws -> (plist: [String: Any], http: HTTPURLResponse) {
+		var transientSends = 0
+		while true {
+			let response = try await _send(
+				to: endpoint,
+				email: email,
+				password: password,
+				attempt: attempt,
+				guid: guid,
+				anisetteHeaders: anisetteHeaders,
+				signer: signer
+			)
+
+			switch response.outcome {
+			case .redirect(let location):
+				redirects += 1
+				guard redirects <= Self._maxRedirects else {
+					throw AppStoreLoginError.unknownError(message: .localized("iTunes redirected the sign-in somewhere unexpected."))
+				}
+				Logger.misc.info("[AppStoreAuth] redirected to \(location.host ?? "?", privacy: .public)")
+				endpoint = location
+			case .retry:
+				transientSends += 1
+				guard transientSends < Self._maxTransientSends else {
+					throw AppStoreLoginError.unknownError(message: .localized("Apple is temporarily limiting App Store sign-in requests. Wait a few minutes and try again, or switch networks."))
+				}
+				let delay = try Self._retryDelay(after: transientSends, response: response.http)
+				Logger.misc.info("[AppStoreAuth] front end turned the request away (HTTP \(response.http.statusCode, privacy: .public)); retrying in \(delay)s")
+				try await Task.sleep(nanoseconds: delay * 1_000_000_000)
+				_resetConnection()
+			case .plist(let plist):
+				return (plist, response.http)
+			}
+		}
 	}
 
 	private static func _retryDelay(after sends: Int, response: HTTPURLResponse) throws -> UInt64 {

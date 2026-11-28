@@ -577,7 +577,8 @@ def watch_install(uuid, timeout=600):
 
 def install(uuid):
     path = "/v1/apps/%s/install" % uuid
-    result = call("POST", path, timeout=60, quiet=(409,))
+    with waiting("preparing"):
+        result = call("POST", path, quiet=(409,))
 
     if result is None:
         print("Feather is in the background, tap its notification on the device to install.", file=sys.stderr)

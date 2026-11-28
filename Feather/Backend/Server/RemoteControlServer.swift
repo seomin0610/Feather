@@ -38,6 +38,7 @@ final class RemoteControlServer: ObservableObject {
 	private var _pendingPair: CheckedContinuation<String, Error>?
 	private var _pendingAlert: UIAlertController?
 	private var _askedToOpen: Set<String> = []
+	private var _backgroundInstalls: [String: ServerInstaller] = [:]
 
 	private init() {}
 
@@ -349,8 +350,7 @@ extension RemoteControlServer {
 
 		app.post("v1", "apps", ":uuid", "install") { req async throws -> OkModel in
 			let uuid = try req.parameters.require("uuid")
-			try await Self._install(uuid: uuid)
-			return OkModel(ok: true, message: "Install started on the device")
+			return OkModel(ok: true, message: try await Self._install(uuid: uuid))
 		}
 
 		app.get("v1", "apps", ":uuid", "progress") { req async throws -> ProgressModel in
@@ -765,32 +765,115 @@ extension RemoteControlServer {
 		try? await Task.sleep(nanoseconds: 600_000_000)
 	}
 
-	/// Hands off to the librarys install sheet, which owns both the server and idevice paths.
-	private static func _install(uuid: String) async throws {
-		try await MainActor.run {
+	@discardableResult
+	private static func _install(uuid: String) async throws -> String {
+		let app = try await MainActor.run { () -> AppInfoPresentable? in
 			guard let app = _find(uuid) else {
 				throw Abort(.notFound, reason: "No app with uuid \(uuid)")
 			}
 
-			let reminder = "Feather.remoteInstall.\(uuid)"
-
 			guard UIApplication.shared.applicationState == .active else {
-				// iOS won't let Feather bring itself up, so ask the person holding the device
-				if shared._askedToOpen.insert(uuid).inserted {
-					let content = UNMutableNotificationContent()
-					content.title = app.name ?? Bundle.main.name
-					content.body = .localized("Tap to open Feather and install.")
-					content.sound = .default
-					UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: reminder, content: content, trigger: nil))
-				}
-
-				throw Abort(.conflict, reason: "Feather must be open on the device to install")
+				return app
 			}
 
 			shared._askedToOpen.remove(uuid)
-			UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [reminder])
+			UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [_reminder(uuid)])
 			NotificationCenter.default.post(name: Notification.Name("Feather.installApp"), object: uuid)
+			return nil
 		}
+
+		guard let app else {
+			return "Install started on the device"
+		}
+
+		if try await shared._installInBackground(app, uuid: uuid) {
+			return "Install prompt is up on the device, tap Install"
+		}
+
+		await shared._askToOpen(app, uuid: uuid)
+		throw Abort(.conflict, reason: "Feather must be open on the device to install")
+	}
+
+	private static func _reminder(_ uuid: String) -> String {
+		"Feather.remoteInstall.\(uuid)"
+	}
+
+	@MainActor
+	private func _askToOpen(_ app: AppInfoPresentable, uuid: String) {
+		guard _askedToOpen.insert(uuid).inserted else { return }
+
+		let content = UNMutableNotificationContent()
+		content.title = app.name ?? Bundle.main.name
+		content.body = .localized("Tap to open Feather and install.")
+		content.sound = .default
+		UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self._reminder(uuid), content: content, trigger: nil))
+	}
+
+	@MainActor
+	private func _installInBackground(_ app: AppInfoPresentable, uuid: String) async throws -> Bool {
+		if _backgroundInstalls[uuid] != nil {
+			return true
+		}
+
+		guard
+			!_askedToOpen.contains(uuid),
+			UserDefaults.standard.integer(forKey: "Feather.installationMethod") == 0,
+			UserDefaults.standard.integer(forKey: "Feather.serverMethod") == 0,
+			app.identifier != Bundle.main.bundleIdentifier,
+			LocalCertificateAuthority.isTrusted()
+		else {
+			return false
+		}
+
+		let viewModel = InstallerStatusViewModel(isIdevice: false)
+		let installer = try ServerInstaller(app: app, viewModel: viewModel)
+		let handler = ArchiveHandler(app: app, viewModel: viewModel)
+
+		_backgroundInstalls[uuid] = installer
+		#if !targetEnvironment(macCatalyst)
+		BackgroundAudioManager.shared.start("remoteInstall.\(uuid)")
+		#endif
+
+		do {
+			try await handler.move()
+			installer.packageUrl = try await handler.archive()
+		} catch {
+			try? await handler.clean()
+			_finishBackgroundInstall(uuid)
+			throw error
+		}
+
+		viewModel.status = .ready
+
+		let opened = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+			UIApplication.shared.open(URL(string: installer.iTunesLink)!) { continuation.resume(returning: $0) }
+		}
+
+		Logger.install.notice("Remote install prompt from the background: \(opened ? "shown" : "refused", privacy: .public)")
+
+		guard opened else {
+			_finishBackgroundInstall(uuid)
+			return false
+		}
+
+		Task { @MainActor [weak self] in
+			let deadline = Date().addingTimeInterval(600)
+			while viewModel.uploadProgress < 1, Date() < deadline {
+				try? await Task.sleep(nanoseconds: 1_000_000_000)
+			}
+			try? await Task.sleep(nanoseconds: 5_000_000_000)
+			self?._finishBackgroundInstall(uuid)
+		}
+
+		return true
+	}
+
+	@MainActor
+	private func _finishBackgroundInstall(_ uuid: String) {
+		_backgroundInstalls.removeValue(forKey: uuid)
+		#if !targetEnvironment(macCatalyst)
+		BackgroundAudioManager.shared.stop("remoteInstall.\(uuid)")
+		#endif
 	}
 
 	/// installd's own number, the same one the install sheet polls.

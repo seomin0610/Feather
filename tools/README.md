@@ -77,9 +77,10 @@ fresh RP pairing for iOS 17.4+. The RP half comes from jkcoxson's `idevice-tools
 or downloaded once to `~/.cache/feather-cli` and checked against a pinned SHA-256.
 
 `install` hands the app to Feather's own install sheet, so it obeys whichever installation method is
-set in Settings (server or idevice) and needs Feather to be in the foreground. If it is in the
-background, the device gets a notification and the command waits until it is tapped (or Feather is
-opened some other way).
+set in Settings (server or idevice). With Feather in the background and the server method on Fully
+Local, Feather packages the app itself and iOS puts its install prompt up over whatever is on screen,
+so Feather never has to be opened. Otherwise the device gets a notification and the command waits
+until it is tapped (or Feather is opened some other way).
 
 ## Protocol
 

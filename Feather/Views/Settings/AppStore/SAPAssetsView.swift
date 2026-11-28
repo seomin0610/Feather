@@ -91,9 +91,11 @@ extension SAPAssetsView {
                 }
             } label: {
                 Label(
-                    _hasCachedAssets
-                        ? .localized("Re-download Assets")
-                        : .localized("Download Assets"),
+                    _downloader.isDownloading
+                        ? .localized("Downloading")
+                        : _hasCachedAssets
+                            ? .localized("Re-download Assets")
+                            : .localized("Download Assets"),
                     systemImage: "arrow.down.circle"
                 )
             }

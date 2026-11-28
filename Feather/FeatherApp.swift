@@ -213,8 +213,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 		RemoteControlServer.shared.resetOnLaunch()
 		#if !targetEnvironment(macCatalyst)
 		UpdateManager.registerBackgroundCheck()
-		#endif
 		UpdateManager.setUpUpdateNotifications()
+		#endif
 		return true
 	}
 	

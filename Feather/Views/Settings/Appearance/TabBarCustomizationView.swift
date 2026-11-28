@@ -14,7 +14,7 @@ struct TabBarCustomizationView: View {
 	private var _startTab: String = ""
 
 	private var _tabs: [TabEnum] { TabEnum.tabs(from: _tabBarTabs) }
-	private var _availableTabs: [TabEnum] { TabEnum.allCases.filter { !_tabs.contains($0) } }
+	private var _availableTabs: [TabEnum] { TabEnum.allCases.filter { $0.isAvailable && !_tabs.contains($0) } }
 	private var _isFull: Bool { _tabs.count >= TabEnum.maxTabCount }
 
 	private var _startTabBinding: Binding<TabEnum> {

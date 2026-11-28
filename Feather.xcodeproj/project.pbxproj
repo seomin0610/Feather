@@ -596,6 +596,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				"HEADER_SEARCH_PATHS[sdk=macosx*]" = "$(PROJECT_DIR)/Vendor/Unicorn/Unicorn.xcframework/ios-arm64/Headers";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/Feather/Resources",
@@ -665,6 +666,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				"HEADER_SEARCH_PATHS[sdk=macosx*]" = "$(PROJECT_DIR)/Vendor/Unicorn/Unicorn.xcframework/ios-arm64/Headers";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/Feather/Resources",

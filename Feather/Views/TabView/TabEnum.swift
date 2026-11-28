@@ -57,6 +57,14 @@ enum TabEnum: String, CaseIterable, Hashable {
 	var isRemovable: Bool {
 		self != .settings
 	}
+
+	var isAvailable: Bool {
+		#if targetEnvironment(macCatalyst)
+		self != .appStore
+		#else
+		true
+		#endif
+	}
 	
 	static let maxTabCount = 5
 	
@@ -65,7 +73,7 @@ enum TabEnum: String, CaseIterable, Hashable {
 	static func tabs(from raw: String) -> [TabEnum] {
 		guard !raw.isEmpty else { return defaultTabs }
 		var tabs: [TabEnum] = []
-		for tab in raw.split(separator: ",").compactMap({ TabEnum(rawValue: String($0)) }) where !tabs.contains(tab) {
+		for tab in raw.split(separator: ",").compactMap({ TabEnum(rawValue: String($0)) }) where tab.isAvailable && !tabs.contains(tab) {
 			tabs.append(tab)
 		}
 		if !tabs.contains(.settings) {
@@ -91,6 +99,6 @@ enum TabEnum: String, CaseIterable, Hashable {
 		return [
 			.certificates,
 			.appStore
-		]
+		].filter(\.isAvailable)
 	}
 }

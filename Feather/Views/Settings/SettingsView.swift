@@ -78,11 +78,13 @@ struct SettingsView: View {
 					Text(.localized("Configure how apps are installed, their zip compression level, and custom modifications."))
 				}
 
+				#if !targetEnvironment(macCatalyst)
 				NBSection(.localized("App Store")) {
 					NavigationLink(destination: StoreAccessView()) {
 						Label(.localized("App Store Download"), systemImage: "arrow.down.app")
 					}
 				}
+				#endif
 
 				_directories()
 

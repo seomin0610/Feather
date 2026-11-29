@@ -178,13 +178,12 @@ final class DecryptResultRetriever {
 			throw DecryptRetrieverError.tunnelFailed("Missing pairing file")
 		}
 
-		var pairingFile: OpaquePointer?
-		if idevice_pairing_file_read(pairingPath, &pairingFile) == nil, pairingFile != nil {
-			return try _openLockdown(heartbeat: heartbeat, pairingFile: pairingFile)
-		}
-
 		guard heartbeat.isRsd else {
-			throw DecryptRetrieverError.tunnelFailed("Invalid pairing file")
+			var pairingFile: OpaquePointer?
+			guard idevice_pairing_file_read(pairingPath, &pairingFile) == nil, pairingFile != nil else {
+				throw DecryptRetrieverError.tunnelFailed("Invalid pairing file")
+			}
+			return try _openLockdown(heartbeat: heartbeat, pairingFile: pairingFile)
 		}
 
 		do {

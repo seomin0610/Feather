@@ -29,8 +29,7 @@ struct TunnelView: View {
 	var body: some View {
 		Group {
 			Section {
-				if #available(iOS 17.4, *) {
-				} else {
+				if !HeartbeatManager.shared.isRsd {
 					_tunnelInfo()
 					TunnelHeaderView()
 				}
@@ -56,8 +55,7 @@ struct TunnelView: View {
 				Button(.localized("Import Pairing File"), systemImage: "square.and.arrow.down") {
 					_isImportingPairingPresenting = true
 				}
-				if #available(iOS 17.4, *) {
-				} else {
+				if !HeartbeatManager.shared.isRsd {
 					Button(.localized("Restart Heartbeat"), systemImage: "arrow.counterclockwise") {
 						HeartbeatManager.shared.start(true)
 						

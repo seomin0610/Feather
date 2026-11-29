@@ -55,7 +55,7 @@ final class DecryptResultRetriever {
 		var client: OpaquePointer?
 		let connectErr: UnsafeMutablePointer<IdeviceFfiError>?
 		switch transport {
-		case .lockdown(let provider):
+		case .lockdown(let provider, _):
 			connectErr = installation_proxy_connect(provider, &client)
 		case .rsd(let adapter, let handshake):
 			connectErr = installation_proxy_connect_rsd(adapter, handshake, &client)
@@ -127,13 +127,46 @@ final class DecryptResultRetriever {
 	}
 
 	private enum _Transport {
-		case lockdown(provider: OpaquePointer?)
+		case lockdown(provider: OpaquePointer?, heartbeat: _Heartbeat)
 		case rsd(adapter: OpaquePointer, handshake: OpaquePointer)
 
 		func free() {
-			if case .lockdown(let provider) = self {
+			if case .lockdown(let provider, let heartbeat) = self {
+				heartbeat.stop()
 				idevice_provider_free(provider)
 			}
+		}
+	}
+
+	private final class _Heartbeat {
+		private let _lock = NSLock()
+		private var _stopped = false
+
+		init(client: OpaquePointer) {
+			Thread { [self] in
+				var interval: UInt64 = 15
+				while !isStopped {
+					var next: UInt64 = 0
+					guard
+						heartbeat_get_marco(client, interval, &next) == nil,
+						heartbeat_send_polo(client) == nil
+					else { break }
+					interval = next + 5
+				}
+				heartbeat_client_free(client)
+			}.start()
+		}
+
+		var isStopped: Bool {
+			_lock.lock()
+			defer { _lock.unlock() }
+			return _stopped
+		}
+
+		func stop() {
+			_lock.lock()
+			_stopped = true
+			_lock.unlock()
 		}
 	}
 
@@ -193,7 +226,16 @@ final class DecryptResultRetriever {
 			Logger.misc.error("[DecryptRetriever] provider failed: \(detail, privacy: .public)")
 			throw DecryptRetrieverError.tunnelFailed(detail)
 		}
-		return .lockdown(provider: provider)
+
+		var heartbeatClient: OpaquePointer?
+		let heartbeatErr = heartbeat_connect(provider, &heartbeatClient)
+		guard heartbeatErr == nil, let heartbeatClient else {
+			idevice_provider_free(provider)
+			let detail = IDeviceSwiftError(heartbeatErr).description
+			Logger.misc.error("[DecryptRetriever] heartbeat failed: \(detail, privacy: .public)")
+			throw DecryptRetrieverError.tunnelFailed(detail)
+		}
+		return .lockdown(provider: provider, heartbeat: _Heartbeat(client: heartbeatClient))
 	}
 
 	private func _connectHouseArrest() throws -> (transport: _Transport, client: OpaquePointer?) {
@@ -202,7 +244,7 @@ final class DecryptResultRetriever {
 		var haClient: OpaquePointer?
 		let err: UnsafeMutablePointer<IdeviceFfiError>?
 		switch transport {
-		case .lockdown(let provider):
+		case .lockdown(let provider, _):
 			err = house_arrest_client_connect(provider, &haClient)
 		case .rsd(let adapter, let handshake):
 			err = house_arrest_client_connect_rsd(adapter, handshake, &haClient)

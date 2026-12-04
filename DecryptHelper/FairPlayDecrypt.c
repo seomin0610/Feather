@@ -275,9 +275,10 @@ typedef struct {
     double ent_after;
 } _attempt_t;
 
-static bool _attempt_looks_decrypted(const _attempt_t *a) {
+static bool _attempt_looks_decrypted(const _attempt_t *a, bool sub_page) {
     return a->mremap_ret == 0 && a->pages_ok == a->pages_total && a->changed &&
-           a->ent_before > 7.9 && a->ent_after < 7.5 && a->ret_after > a->ret_before;
+           a->ent_before > 7.9 && a->ent_after < 7.5 &&
+           (sub_page || a->ret_after > a->ret_before);
 }
 
 static int _attempt(const char *path, const _slice_t *s, int mode, bool addsigs,
@@ -292,7 +293,7 @@ static int _attempt(const char *path, const _slice_t *s, int mode, bool addsigs,
     const uint64_t page = (uint64_t)pg;
     if (!s->has_enc || s->cryptsize == 0) return -1;
     if (s->slice_off % page) return -1;
-    if (s->cryptoff % page) return -1;
+    if (s->cryptoff % 4096) return -1;
 
     int fd = open(path, O_RDONLY | O_NOFOLLOW);
     if (fd < 0) { res->mmap_errno = errno; return -1; }
@@ -521,12 +522,13 @@ int fp_decrypt_run(const char *binary_path,
         const _slice_t *s = &slices[i];
         if (!s->has_enc || s->cryptid == 0) continue;
 
+        bool sub_page = ((s->cryptoff | s->cryptsize) % (uint32_t)getpagesize()) != 0;
         bool done = false;
         for (size_t k = 0; k < sizeof order / sizeof order[0] && !done; k++) {
             _attempt_t a;
             int ar = _attempt(binary_path, s, order[k].mode, order[k].addsigs, out_fd, &a);
             last = a;
-            if (ar == 0 && _attempt_looks_decrypted(&a)) done = true;
+            if (ar == 0 && _attempt_looks_decrypted(&a, sub_page)) done = true;
         }
 
         if (!done) { rc = -1; break; }

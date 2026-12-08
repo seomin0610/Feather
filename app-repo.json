@@ -15,10 +15,10 @@
       "versions": [
         {
           "version": "3.0",
-          "date": "2026-11-28T16:39:41Z",
-          "size": 20023184,
-          "downloadURL": "https://github.com/seomin0610/Feather/releases/download/v3.0/Feather.ipa",
-          "localizedDescription": "## What's New\r\n- **Up to 5x faster signing**: By optimizing the import, signing, and installation preparation processes, its speed has been improved\r\n- **App Store**: sign in with an Apple ID and download apps straight from the App Store (iPhone and iPad only)\r\n- **On-device FairPlay decryption**: decrypt App Store apps right on your device with a helper app\r\n- **On-device pairing**: make an idevice pairing file right on your device, no computer needed (iOS/iPadOS 27+)\r\n-  **GitHub sources**: add GitHub repositories as sources, with releases and update checks\r\n- **Backup and restore**: back up Feather and restore it later, with optional password encryption and a choice of which accounts to include\r\n- Inspect what an app contains and check it before signing\r\n- Keychain isolation, app group and Apple Watch app removal options when signing\r\n- Notifications for app updates and source news, with an option to hide app updates\r\n- Choose the tab bar tabs, the start tab and the icon style\r\n- New tint colors\r\n- Various widget sizes\r\n- Select all, empty states and pull to check for updates in the Library\r\n- Remote CLI installs while Feather is in the background with Fully Local\r\n- Export logs and trace installs\r\n- Advanced settings grouped together, with refreshed settings icons and wording\r\n- Korean translations for the new strings\r\n\r\n## Bug Fixes\r\n- Large apps install without loading the whole package into memory, and installs are followed until they finish\r\n- .deb tweaks are read without loading the whole archive, and unsafe paths are rejected\r\n- Feather no longer interrupts other apps' audio\r\n- Provisioning profile is embedded unless removal is requested\r\n- Wildcard application-identifier is expanded so the Files picker works in signed apps\r\n- Read-only files are made writable before signing\r\n- Signing progress shows before zsign starts, and the progress bar fills before the sheet closes\r\n- Feather's copies are cleaned up after any self-update\r\n- Remote CLI disconnects cleanly instead of crashing when Feather closes to update itself\r\n- Remote CLI waits for the signing screen to close before continuing\r\n- Smoother Korean wording\r\n\r\n**Full Changelog**: https://github.com/seomin0610/Feather/compare/v2.9.4...v3.0\r\n"
+          "date": "2026-12-08T08:10:09Z",
+          "size": 20049649,
+          "downloadURL": "https://github.com/shy1248/Feather/releases/download/v3.0/Feather.ipa",
+          "localizedDescription": "**Full Changelog**: https://github.com/shy1248/Feather/compare/v2.9.4...v3.0"
         },
         {
           "version": "2.9.4",
@@ -61,9 +61,9 @@
         "https://github.com/khcrysalis/Feather/blob/v1.x/Images/Store.png?raw=true"
       ],
       "version": "3.0",
-      "versionDate": "2026-11-28T16:39:41Z",
-      "size": 20023184,
-      "downloadURL": "https://github.com/seomin0610/Feather/releases/download/v3.0/Feather.ipa"
+      "versionDate": "2026-12-08T08:10:09Z",
+      "size": 20049649,
+      "downloadURL": "https://github.com/shy1248/Feather/releases/download/v3.0/Feather.ipa"
     }
   ],
   "news": [
@@ -73,7 +73,7 @@
       "caption": "Feather has been updated to version 3.0. Visit Web signer to update.",
       "tintColor": "8A28F7",
       "url": "https://signer.waterwave.space",
-      "date": "2026-11-28",
+      "date": "2026-12-08",
       "notify": true
     },
     {

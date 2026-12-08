@@ -30333,23 +30333,6 @@
           }
         }
       }
-    },
-    "Entitlements (BETA)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entitlements (BETA)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "授权（测试版）"
-          }
-        }
-      }
     }
   },
   "version" : "1.0"

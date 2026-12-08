@@ -1,0 +1,22 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feather advertises a pairing service so this iPhone can pair with it from Settings, without a computer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feather会广播配对服务，以便此iPhone无需电脑即可在“设置”中与它配对。"
+          }
+        }
+      }
+    }
+  }
+}

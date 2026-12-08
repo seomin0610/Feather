@@ -9,11 +9,24 @@
             "state" : "translated",
             "value" : "%@ 전"
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@前"
+          }
         }
       }
     },
     "%@ updates" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@个更新"
+          }
+        }
+      }
     },
     "%lld updates" : {
       "extractionState" : "manual",
@@ -41,11 +54,30 @@
             "state" : "translated",
             "value" : "업데이트 %lld개"
           }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld个更新"
+                }
+              }
+            }
+          }
         }
       }
     },
     "+%@ more" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另有%@个"
+          }
+        }
+      }
     },
     "+%lld more" : {
       "extractionState" : "manual",
@@ -54,6 +86,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "외 %lld개"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另有%lld个"
           }
         }
       }
@@ -66,6 +104,12 @@
             "state" : "translated",
             "value" : "Feather를 열어 업데이트를 확인하세요"
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开Feather检查更新"
+          }
         }
       }
     },
@@ -76,6 +120,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "사용 가능한 앱 업데이트를 표시합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示可用的应用更新。"
           }
         }
       }
@@ -88,6 +138,12 @@
             "state" : "translated",
             "value" : "최신 상태"
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新"
+          }
         }
       }
     },
@@ -98,6 +154,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "업데이트"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新"
           }
         }
       }

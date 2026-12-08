@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import Foundation
 import OSLog
 
 struct ContentView: View {
@@ -107,10 +108,17 @@ struct ContentView: View {
 
 	private var phaseTitle: String {
 		switch phase {
-		case .idle:                   return "Ready"
-		case .running:                return "Decrypting"
-		case .completed(let slices):  return "Decrypted \(slices) slice(s)"
-		case .failed(let message):    return message
+		case .idle:
+			return NSLocalizedString("Ready", comment: "")
+		case .running:
+			return NSLocalizedString("Decrypting", comment: "")
+		case .completed(let slices):
+			return String(
+				format: NSLocalizedString("Decrypted %lld slice(s)", comment: ""),
+				Int64(slices)
+			)
+		case .failed(let message):
+			return message
 		}
 	}
 
@@ -143,7 +151,7 @@ struct ContentView: View {
 		}
 	}
 
-	private func primaryButton(title: String, systemImage: String, disabled: Bool = false, action: @escaping () -> Void) -> some View {
+	private func primaryButton(title: LocalizedStringKey, systemImage: String, disabled: Bool = false, action: @escaping () -> Void) -> some View {
 		Button(action: action) {
 			HStack {
 				Image(systemName: systemImage)

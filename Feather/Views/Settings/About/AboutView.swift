@@ -20,9 +20,9 @@ extension AboutView {
 // MARK: - View
 struct AboutView: View {
 	@State private var _credits: [CreditsModel] = [
-		.init(name: "C", desc: "Developer", github: "claration"),
-		.init(name: "Asami", desc: "Developer", github: "Nyasami"),
-		.init(name: "Lakhan Lothiyi", desc: "AltStore Repositories", github: "llsc12"),
+		.init(name: "C", desc: String.localized("Developer"), github: "claration"),
+		.init(name: "Asami", desc: String.localized("Developer"), github: "Nyasami"),
+		.init(name: "Lakhan Lothiyi", desc: String.localized("AltStore Repositories"), github: "llsc12"),
 	]
 	
 	// MARK: Body

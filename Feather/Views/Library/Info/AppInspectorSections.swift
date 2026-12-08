@@ -133,7 +133,7 @@ struct AppInspectorSections: View {
 			} else {
 				ForEach(inspection.permissions) { permission in
 					VStack(alignment: .leading, spacing: 2) {
-						Text(permission.name)
+						Text(.localized(permission.name))
 						if !permission.reason.isEmpty {
 							Text(permission.reason)
 								.font(.footnote)
@@ -164,7 +164,7 @@ struct AppInspectorSections: View {
 	private func _featureRows(_ inspection: AppInspection) -> some View {
 		LabeledContent(.localized("Shows in Files"), value: inspection.supportsFiles ? String.localized("Yes") : String.localized("No"))
 		if !inspection.backgroundModes.isEmpty {
-			LabeledContent(.localized("Runs in Background For"), value: ListFormatter.localizedString(byJoining: inspection.backgroundModes))
+			LabeledContent(.localized("Runs in Background For"), value: ListFormatter.localizedString(byJoining: inspection.backgroundModes.map { String.localized($0) }))
 		}
 		if !inspection.urlSchemes.isEmpty {
 			LabeledContent(.localized("Link Schemes"), value: inspection.urlSchemes.map { "\($0)://" }.joined(separator: ", "))

@@ -283,7 +283,7 @@ extension SigningView {
 						bindingValue: $_temporaryOptions.appEntitlementsFile
 					)
 				} label: {
-					Label(.localized("Entitlements") + " (BETA)", systemImage: "key")
+					Label(.localized("Entitlements (BETA)"), systemImage: "key")
 						.padding(.leading, 28)
 				}
 				

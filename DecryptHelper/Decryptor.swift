@@ -23,12 +23,24 @@ enum DecryptError: LocalizedError {
 
 	var errorDescription: String? {
 		switch self {
-		case .openFailed:            return "Failed to open the embedded binary."
-		case .mmapFailed:            return "Failed to map the embedded binary."
-		case .notEncrypted:          return "The embedded binary is not FairPlay encrypted."
-		case .mremapFailed(let msg): return "mremap_encrypted failed: \(msg)"
-		case .noSlicesDecrypted:     return "No encrypted slices were decrypted."
-		case .writeFailed(let msg):  return "Writing the decrypted binary failed: \(msg)"
+		case .openFailed:
+			return NSLocalizedString("Failed to open the embedded binary.", comment: "")
+		case .mmapFailed:
+			return NSLocalizedString("Failed to map the embedded binary.", comment: "")
+		case .notEncrypted:
+			return NSLocalizedString("The embedded binary is not FairPlay encrypted.", comment: "")
+		case .mremapFailed(let msg):
+			return String(
+				format: NSLocalizedString("mremap_encrypted failed: %@", comment: ""),
+				msg
+			)
+		case .noSlicesDecrypted:
+			return NSLocalizedString("No encrypted slices were decrypted.", comment: "")
+		case .writeFailed(let msg):
+			return String(
+				format: NSLocalizedString("Writing the decrypted binary failed: %@", comment: ""),
+				msg
+			)
 		}
 	}
 }

@@ -5,6 +5,7 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>thewonderofyou.Feather.updateCheck</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).pairing.*</string>
 	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>

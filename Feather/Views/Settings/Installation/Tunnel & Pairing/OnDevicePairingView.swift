@@ -85,12 +85,15 @@ struct OnDevicePairingView: View {
 		BackgroundAudioManager.shared.start("pairing")
 		defer { BackgroundAudioManager.shared.stop("pairing") }
 		#endif
+		PairingTask.begin(title: .localized("Pair with Feather"), subtitle: .localized("Privacy & Security › Developer Mode › Pair with Feather"))
+		defer { PairingTask.end(success: _state == .paired) }
 		_ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
 
 		do {
 			try await HeartbeatManager.shared.pairAsHost(name: Self._hostName) { pin in
 				withAnimation { _pin = pin }
 				SettingsGuide.show(code: pin, title: .localized("Pairing Code"))
+				PairingTask.update(subtitle: "\(String.localized("Pairing Code")): \(pin)", progress: 60)
 				_postNotification(pin: pin)
 			}
 			withAnimation { _state = .paired }
@@ -106,11 +109,13 @@ struct OnDevicePairingView: View {
 	}
 
 	private func _openSettings() {
-		SettingsGuide.start(
-			title: .localized("Pair with Feather"),
-			path: .localized("Privacy & Security › Developer Mode › Pair with Feather"),
-			symbol: "link.badge.plus"
-		)
+		if !PairingTask.isRunning {
+			SettingsGuide.start(
+				title: .localized("Pair with Feather"),
+				path: .localized("Privacy & Security › Developer Mode › Pair with Feather"),
+				symbol: "link.badge.plus"
+			)
+		}
 		UIApplication.openApp(with: "com.apple.Preferences")
 	}
 

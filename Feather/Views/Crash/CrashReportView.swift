@@ -71,6 +71,18 @@ struct CrashReportView: View {
 				} footer: {
 					Text(.localized("Reporting opens a new GitHub issue with the crash log filled in. If the log is too long for the link, attach the saved log file."))
 				}
+
+				#if !targetEnvironment(macCatalyst)
+				NBSection(.localized("Downgrade")) {
+					NavigationLink {
+						FeatherDowngradeView()
+					} label: {
+						Label(.localized("Install an Earlier Version"), systemImage: "clock.arrow.circlepath")
+					}
+				} footer: {
+					Text(.localized("If this version keeps crashing, install an earlier release of Feather."))
+				}
+				#endif
 			}
 			.toolbar {
 				NBToolbarButton(role: .close)

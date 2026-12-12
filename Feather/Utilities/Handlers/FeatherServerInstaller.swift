@@ -45,6 +45,50 @@ enum FeatherServerInstaller {
 			delegate: _UploadProgressDelegate(progress: progress)
 		)
 
+		return try _manifest(from: data, response: response)
+	}
+
+	static let featherEndpoint = URL(string: "https://signer.waterwave.space/api/feather")!
+
+	static func signFeather(
+		version: String,
+		certificate: URL,
+		provisioning: URL,
+		password: String
+	) async throws -> FeatherInstallManifest {
+		let boundary = "Boundary-\(UUID().uuidString)"
+
+		var request = URLRequest(url: featherEndpoint)
+		request.httpMethod = "POST"
+		request.timeoutInterval = 600
+		request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+
+		var body = Data()
+		func appendFile(_ name: String, filename: String, contents: Data) {
+			body.append(Data("--\(boundary)\r\n".utf8))
+			body.append(Data("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(filename)\"\r\n".utf8))
+			body.append(Data("Content-Type: application/octet-stream\r\n\r\n".utf8))
+			body.append(contents)
+			body.append(Data("\r\n".utf8))
+		}
+		func appendField(_ name: String, value: String) {
+			body.append(Data("--\(boundary)\r\n".utf8))
+			body.append(Data("Content-Disposition: form-data; name=\"\(name)\"\r\n\r\n".utf8))
+			body.append(Data(value.utf8))
+			body.append(Data("\r\n".utf8))
+		}
+
+		appendFile("certificate", filename: "cert.p12", contents: try Data(contentsOf: certificate))
+		appendFile("provisioning", filename: "cert.mobileprovision", contents: try Data(contentsOf: provisioning))
+		appendField("password", value: password)
+		appendField("version", value: version)
+		body.append(Data("--\(boundary)--\r\n".utf8))
+
+		let (data, response) = try await URLSession.shared.upload(for: request, from: body)
+		return try _manifest(from: data, response: response)
+	}
+
+	private static func _manifest(from data: Data, response: URLResponse) throws -> FeatherInstallManifest {
 		guard let http = response as? HTTPURLResponse else {
 			throw FeatherServerInstallerError(message: .localized("Invalid server response"))
 		}

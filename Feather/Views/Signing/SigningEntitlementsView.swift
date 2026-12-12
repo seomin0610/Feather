@@ -32,18 +32,16 @@ struct SigningEntitlementsView: View {
 				}
 			}
 		}
-		.sheet(isPresented: $_isAddingPresenting) {
-			FileImporterRepresentableView(
-				allowedContentTypes:  [.xmlPropertyList, .plist, .entitlements],
-				onDocumentsPicked: { urls in
-					guard let selectedFileURL = urls.first else { return }
-					
-					FileManager.default.moveAndStore(selectedFileURL, with: "FeatherEntitlement") { url in
-						bindingValue = url
-					}
+		.filePicker(
+			isPresented: $_isAddingPresenting,
+			allowedContentTypes:  [.xmlPropertyList, .plist, .entitlements],
+			onDocumentsPicked: { urls in
+				guard let selectedFileURL = urls.first else { return }
+
+				FileManager.default.moveAndStore(selectedFileURL, with: "FeatherEntitlement") { url in
+					bindingValue = url
 				}
-			)
-			.ignoresSafeArea()
-		}
+			}
+		)
 	}
 }

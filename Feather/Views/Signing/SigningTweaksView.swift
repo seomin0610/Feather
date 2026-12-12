@@ -57,22 +57,18 @@ struct SigningTweaksView: View {
 				_isAddingPresenting = true
 			}
 		}
-		.sheet(isPresented: $_isAddingPresenting) {
-			FileImporterRepresentableView(
-				allowedContentTypes: [.dylib, .deb],
-				allowsMultipleSelection: true,
-				onDocumentsPicked: { urls in
-					guard !urls.isEmpty else { return }
-					
-					for url in urls {
-						FileManager.default.moveAndStore(url, with: "FeatherTweak") { url in
-							options.injectionFiles.append(url)
-						}
+		.filePicker(
+			isPresented: $_isAddingPresenting,
+			allowedContentTypes: [.dylib, .deb],
+			allowsMultipleSelection: true,
+			onDocumentsPicked: { urls in
+				for url in urls {
+					FileManager.default.moveAndStore(url, with: "FeatherTweak") { url in
+						options.injectionFiles.append(url)
 					}
 				}
-			)
-			.ignoresSafeArea()
-		}
+			}
+		)
 		.animation(.smooth, value: options.injectionFiles)
 	}
 }

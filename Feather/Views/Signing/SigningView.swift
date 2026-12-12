@@ -114,16 +114,14 @@ struct SigningView: View {
 				}
 			}
 			.sheet(isPresented: $_isAltPickerPresenting) { SigningAlternativeIconView(app: app, appIcon: $appIcon, isModifing: .constant(true)) }
-			.sheet(isPresented: $_isFilePickerPresenting) {
-				FileImporterRepresentableView(
-					allowedContentTypes:  [.image],
-					onDocumentsPicked: { urls in
-						guard let selectedFileURL = urls.first else { return }
-						self.appIcon = UIImage.fromFile(selectedFileURL)?.resizeToSquare()
-					}
-				)
-				.ignoresSafeArea()
-			}
+			.filePicker(
+				isPresented: $_isFilePickerPresenting,
+				allowedContentTypes:  [.image],
+				onDocumentsPicked: { urls in
+					guard let selectedFileURL = urls.first else { return }
+					self.appIcon = UIImage.fromFile(selectedFileURL)?.resizeToSquare()
+				}
+			)
 			.photosPicker(isPresented: $_isImagePickerPresenting, selection: $_selectedPhoto)
 			.onChange(of: _selectedPhoto) { newValue in
 				guard let newValue else { return }

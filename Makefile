@@ -35,7 +35,11 @@ $(PLATFORMS):
 	cp -R _build/Applications/*.app _build/Payload/Feather.app
 	chmod -R 0755 _build/Payload/Feather.app
 	find _build/Payload/Feather.app -name '*.appex' -exec codesign --force --sign - --timestamp=none {} \;
-	codesign --force --sign - --timestamp=none _build/Payload/Feather.app
+	@if [ "$@" = "iphoneos" ]; then \
+		codesign --force --sign - --timestamp=none _build/Payload/Feather.app; \
+	else \
+		codesign --force --sign - --timestamp=none --entitlements "Feather/Supporting Files/Feather-Catalyst.entitlements" _build/Payload/Feather.app; \
+	fi
 
 	mkdir -p packages
 

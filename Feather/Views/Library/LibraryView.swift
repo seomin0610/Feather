@@ -241,22 +241,18 @@ struct LibraryView: View {
 			.sheet(isPresented: $_isGitHubPresenting) {
 				GitHubImportView()
 			}
-			.sheet(isPresented: $_isImportingPresenting) {
-				FileImporterRepresentableView(
-					allowedContentTypes:  [.ipa, .tipa],
-					allowsMultipleSelection: true,
-					onDocumentsPicked: { urls in
-						guard !urls.isEmpty else { return }
-						
-						for url in urls {
-							let id = "FeatherManualDownload_\(UUID().uuidString)"
-							let dl = downloadManager.startArchive(from: url, id: id)
-							try? downloadManager.handlePachageFile(url: url, dl: dl)
-						}
+			.filePicker(
+				isPresented: $_isImportingPresenting,
+				allowedContentTypes:  [.ipa, .tipa],
+				allowsMultipleSelection: true,
+				onDocumentsPicked: { urls in
+					for url in urls {
+						let id = "FeatherManualDownload_\(UUID().uuidString)"
+						let dl = downloadManager.startArchive(from: url, id: id)
+						try? downloadManager.handlePachageFile(url: url, dl: dl)
 					}
-				)
-				.ignoresSafeArea()
-			}
+				}
+			)
 			.onReceive(NotificationCenter.default.publisher(for: Notification.Name("Feather.installApp"))) { notification in
 				// the remote CLI names the app it wants, signing just asks for the one it made
 				if let uuid = notification.object as? String {

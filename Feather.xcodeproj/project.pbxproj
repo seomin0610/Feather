@@ -567,6 +567,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = "Feather/Supporting Files/Feather.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Feather/Supporting Files/Feather-Simulator.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Feather/Supporting Files/Feather-Catalyst.entitlements";
 				CODE_SIGN_IDENTITY = "";
 				CODE_SIGN_STYLE = Manual;
 				COMPRESS_PNG_FILES = NO;
@@ -638,6 +639,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = "Feather/Supporting Files/Feather.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Feather/Supporting Files/Feather-Simulator.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Feather/Supporting Files/Feather-Catalyst.entitlements";
 				CODE_SIGN_IDENTITY = "";
 				CODE_SIGN_STYLE = Manual;
 				COMPRESS_PNG_FILES = NO;

@@ -93,17 +93,15 @@ struct TunnelView: View {
 				doesHavePairingFile = true
 			}
 		}
-		.sheet(isPresented: $_isImportingPairingPresenting) {
-			FileImporterRepresentableView(
-				allowedContentTypes:  [.xmlPropertyList, .plist, .mobiledevicepairing],
-				onDocumentsPicked: { urls in
-					guard let selectedFileURL = urls.first else { return }
-					FR.movePairing(selectedFileURL)
-					doesHavePairingFile = true
-				}
-			)
-			.ignoresSafeArea()
-		}
+		.filePicker(
+			isPresented: $_isImportingPairingPresenting,
+			allowedContentTypes:  [.xmlPropertyList, .plist, .mobiledevicepairing],
+			onDocumentsPicked: { urls in
+				guard let selectedFileURL = urls.first else { return }
+				FR.movePairing(selectedFileURL)
+				doesHavePairingFile = true
+			}
+		)
 		.onAppear {
 			doesHavePairingFile = FileManager.default.fileExists(atPath: HeartbeatManager.pairingFile())
 				? true

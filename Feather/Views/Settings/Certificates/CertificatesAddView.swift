@@ -33,8 +33,16 @@ struct CertificatesAddView: View {
 					_importButton(.localized("Import Certificate File"), file: _p12URL) {
 						_isImportingP12Presenting = true
 					}
+					.filePicker(isPresented: $_isImportingP12Presenting, allowedContentTypes: [.p12]) { urls in
+						guard let selectedFileURL = urls.first else { return }
+						self._p12URL = selectedFileURL
+					}
 					_importButton(.localized("Import Provisioning File"), file: _provisionURL) {
 						_isImportingMobileProvisionPresenting = true
+					}
+					.filePicker(isPresented: $_isImportingMobileProvisionPresenting, allowedContentTypes: [.mobileProvision]) { urls in
+						guard let selectedFileURL = urls.first else { return }
+						self._provisionURL = selectedFileURL
 					}
 				}
 				NBSection(.localized("Certificate Password")) {
@@ -58,26 +66,6 @@ struct CertificatesAddView: View {
 				) {
 					_saveCertificate()
 				}
-			}
-			.sheet(isPresented: $_isImportingP12Presenting) {
-				FileImporterRepresentableView(
-					allowedContentTypes: [.p12],
-					onDocumentsPicked: { urls in
-						guard let selectedFileURL = urls.first else { return }
-						self._p12URL = selectedFileURL
-					}
-				)
-				.ignoresSafeArea()
-			}
-			.sheet(isPresented: $_isImportingMobileProvisionPresenting) {
-				FileImporterRepresentableView(
-					allowedContentTypes: [.mobileProvision],
-					onDocumentsPicked: { urls in
-						guard let selectedFileURL = urls.first else { return }
-						self._provisionURL = selectedFileURL
-					}
-				)
-				.ignoresSafeArea()
 			}
 		}
 	}

@@ -20,17 +20,15 @@ struct BackupRestoreView: View {
 		NBList(.localized("Backup & Restore")) {
 			_backup()
 		}
-		.sheet(isPresented: $_isImportingDatabasePresenting) {
-			FileImporterRepresentableView(
-				allowedContentTypes: [.data],
-				onDocumentsPicked: { urls in
-					_isImportingDatabasePresenting = false
-					guard let url = urls.first else { return }
-					_restore(from: url)
-				}
-			)
-			.ignoresSafeArea()
-		}
+		.filePicker(
+			isPresented: $_isImportingDatabasePresenting,
+			allowedContentTypes: [.data],
+			onDocumentsPicked: { urls in
+				_isImportingDatabasePresenting = false
+				guard let url = urls.first else { return }
+				_restore(from: url)
+			}
+		)
 		.sheet(isPresented: $_isBackupPresenting) {
 			BackupView()
 		}

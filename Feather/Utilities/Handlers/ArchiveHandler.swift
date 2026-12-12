@@ -111,4 +111,8 @@ final class ArchiveHandler: NSObject {
 		let level = UserDefaults.standard.object(forKey: "Feather.compressionLevel") as? Int
 		return level.flatMap(ZipCompression.init(rawValue:)) ?? .NoCompression
 	}
+
+	static var exportCompression: ZipCompression {
+		compression == .NoCompression ? .DefaultCompression : compression
+	}
 }

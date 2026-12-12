@@ -10,6 +10,7 @@ import NimbleViews
 import NimbleExtensions
 import IDeviceSwift
 import OSLog
+import Zip
 
 // MARK: - View
 struct InstallPreviewView: View {
@@ -212,6 +213,11 @@ struct InstallPreviewView: View {
 
 		_logInstallContext()
 
+		// the signer upload is limited by the network, so it's always worth compressing
+		let compression: ZipCompression? = installsThroughServer
+			? .DefaultCompression
+			: (isSharing ? ArchiveHandler.exportCompression : nil)
+
 		Task.detached {
 			let handler = await ArchiveHandler(app: app, viewModel: viewModel, appUrl: appUrl)
 			let servesPackage = await MainActor.run { !isSharing && !installsThroughServer && _installationMethod == 0 }
@@ -219,8 +225,7 @@ struct InstallPreviewView: View {
 			do {
 				try await handler.move()
 				
-				// the signer upload is limited by the network, so it's always worth compressing
-				let packageUrl = try await handler.archive(compression: installsThroughServer ? .DefaultCompression : nil)
+				let packageUrl = try await handler.archive(compression: compression)
 				
 				if await !isSharing {
 					if installsThroughServer {

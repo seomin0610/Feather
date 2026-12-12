@@ -16986,6 +16986,16 @@
         }
       }
     },
+    "None installs fastest. Exported IPAs are still compressed with Default so they stay small." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "없음이 설치가 가장 빠릅니다. 내보내는 IPA는 크기가 작도록 기본 수준으로 압축합니다."
+          }
+        }
+      }
+    },
     "Not Connected" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -913,7 +913,7 @@ extension RemoteControlServer {
 		let viewModel = await InstallerStatusViewModel(isIdevice: false)
 		let handler = await ArchiveHandler(app: app, viewModel: viewModel)
 		try await handler.move()
-		let package = try await handler.archive()
+		let package = try await handler.archive(compression: ArchiveHandler.exportCompression)
 
 		let response = req.fileio.streamFile(at: package.path) { _ in
 			try? FileManager.default.removeItem(at: package.deletingLastPathComponent())

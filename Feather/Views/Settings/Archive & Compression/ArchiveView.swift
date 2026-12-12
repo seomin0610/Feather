@@ -32,6 +32,8 @@ struct ArchiveView: View {
 						Text(level.label).tag(level.rawValue)
 					}
 				}
+			} footer: {
+				Text(.localized("None installs fastest. Exported IPAs are still compressed with Default so they stay small."))
 			}
 			
 			Section {

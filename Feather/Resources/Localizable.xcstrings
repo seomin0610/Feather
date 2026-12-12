@@ -6912,6 +6912,12 @@
             "value" : "이 파일을 다운로드하고 설치하시겠습니까?"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czy chcesz pobrać i zainstalować ten plik?"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14995,6 +15001,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "권한 병합"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scal uprawnienia"
           }
         },
         "zh-Hans" : {
@@ -27369,6 +27381,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이 옵션은 선택한 권한을 서명 중인 앱에 포함된 권한과 병합합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta opcja scala uprawnienia z tymi, które są już osadzone w podpisywanej aplikacji."
           }
         },
         "zh-Hans" : {

@@ -5594,6 +5594,40 @@
         }
       }
     },
+    "Crash Log" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crash Log"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크래시 로그"
+          }
+        }
+      }
+    },
+    "Crash Report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crash Report"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크래시 리포트"
+          }
+        }
+      }
+    },
     "Create a Token" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5748,6 +5782,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "致谢"
+          }
+        }
+      }
+    },
+    "Current" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재"
           }
         }
       }
@@ -6778,6 +6829,23 @@
         }
       }
     },
+    "Details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세부 정보"
+          }
+        }
+      }
+    },
     "Detecting Encryption" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7167,6 +7235,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成"
+          }
+        }
+      }
+    },
+    "Downgrade" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downgrade"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운그레이드"
+          }
+        }
+      }
+    },
+    "Downgrade Feather" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downgrade Feather"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feather 다운그레이드"
           }
         }
       }
@@ -9714,6 +9816,40 @@
         }
       }
     },
+    "Feather Closed Unexpectedly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feather Closed Unexpectedly"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feather가 예기치 않게 종료되었습니다"
+          }
+        }
+      }
+    },
+    "Feather crashed the last time it was open. Save the crash log or report it on GitHub so it can be fixed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feather crashed the last time it was open. Save the crash log or report it on GitHub so it can be fixed."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지난번 사용 중에 Feather가 강제 종료되었습니다. 문제를 고칠 수 있도록 크래시 로그를 저장하거나 GitHub에 제보해 주세요."
+          }
+        }
+      }
+    },
     "Feather is paired with this device and can install apps with idevice." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12224,6 +12360,23 @@
         }
       }
     },
+    "If this version keeps crashing, install an earlier release of Feather." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If this version keeps crashing, install an earlier release of Feather."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 버전에서 계속 강제 종료된다면 이전 릴리스의 Feather를 설치하세요."
+          }
+        }
+      }
+    },
     "Images and Icons" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13518,6 +13671,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "签名后安装"
+          }
+        }
+      }
+    },
+    "Install an Earlier Version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install an Earlier Version"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 버전 설치"
           }
         }
       }
@@ -15035,6 +15205,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "链接Scheme"
+          }
+        }
+      }
+    },
+    "Loading releases..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading releases..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "릴리스 불러오는 중..."
           }
         }
       }
@@ -20065,6 +20252,23 @@
         }
       }
     },
+    "Reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원인"
+          }
+        }
+      }
+    },
     "Recommended" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21065,6 +21269,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "替换"
+          }
+        }
+      }
+    },
+    "Report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제보"
+          }
+        }
+      }
+    },
+    "Report on GitHub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report on GitHub"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub에 제보"
+          }
+        }
+      }
+    },
+    "Reporting opens a new GitHub issue with the crash log filled in. If the log is too long for the link, attach the saved log file." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reporting opens a new GitHub issue with the crash log filled in. If the log is too long for the link, attach the saved log file."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "크래시 로그가 채워진 새 GitHub 이슈가 열립니다. 로그가 너무 길어 잘리면 저장한 로그 파일을 첨부해 주세요."
           }
         }
       }
@@ -22676,6 +22931,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保存"
+          }
+        }
+      }
+    },
+    "Save Log" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Log"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그 저장"
           }
         }
       }
@@ -24622,6 +24894,23 @@
         }
       }
     },
+    "Signing on Server..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing on Server..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에서 서명 중..."
+          }
+        }
+      }
+    },
     "Signing Options" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26366,6 +26655,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法创建备份。"
+          }
+        }
+      }
+    },
+    "The certificate files couldn't be found. Import the certificate again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The certificate files couldn't be found. Import the certificate again."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인증서 파일을 찾을 수 없습니다. 인증서를 다시 가져오세요."
           }
         }
       }
@@ -29150,6 +29456,23 @@
         }
       }
     },
+    "View Log" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Log"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그 보기"
+          }
+        }
+      }
+    },
     "Visit Patreon" : {
       "comment" : "Repository listed patreon",
       "extractionState" : "manual",
@@ -29728,6 +30051,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的App Store会话已过期。请在“设置”中重新登录。（失败代码%@）"
+          }
+        }
+      }
+    },
+    "Your certificate, its password and the chosen version are sent to signer.waterwave.space, which signs that release of Feather and returns an install link. Nothing is signed on this device." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your certificate, its password and the chosen version are sent to signer.waterwave.space, which signs that release of Feather and returns an install link. Nothing is signed on this device."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인증서와 비밀번호, 선택한 버전이 signer.waterwave.space로 전송되며, 서버가 해당 릴리스의 Feather를 서명한 뒤 설치 링크를 돌려줍니다. 이 기기에서는 서명하지 않습니다."
           }
         }
       }

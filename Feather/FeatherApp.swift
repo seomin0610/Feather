@@ -24,7 +24,12 @@ struct FeatherApp: App {
 		&& !UserDefaults.standard.bool(forKey: Storage.featherPlusMigrationDeclinedKey)
 	@State private var _isLocalCertificateNoticePresenting = LocalCertificateNoticeView.shouldPresent()
 	@State private var _localCertificateNoticeMode = LocalCertificateNoticeView.presentationMode()
-	
+	@State private var _crashReport: CrashReport?
+
+	init() {
+		CrashReporter.install()
+	}
+
 	var body: some Scene {
 		WindowGroup {
 			VStack {
@@ -50,6 +55,16 @@ struct FeatherApp: App {
 			.fullScreenCover(isPresented: $_isLocalCertificateNoticePresenting) {
 				LocalCertificateNoticeView(mode: _localCertificateNoticeMode)
 			}
+			.sheet(item: $_crashReport) { report in
+				CrashReportView(report: report)
+					.environment(\.managedObjectContext, storage.context)
+			}
+			.onChange(of: _isLocalCertificateNoticePresenting) { _ in
+				_presentCrashReportIfNeeded()
+			}
+			.onChange(of: _isFeatherPlusMigrationPresenting) { _ in
+				_presentCrashReportIfNeeded()
+			}
 			.onReceive(NotificationCenter.default.publisher(for: .heartbeatInvalidHost)) { _ in
 				DispatchQueue.main.async {
 					UIAlertController.showAlertWithOk(
@@ -65,6 +80,7 @@ struct FeatherApp: App {
 				}
 				
 				UIApplication.topViewController()?.view.window?.tintColor = UIColor(Color(hex: UserDefaults.standard.string(forKey: "Feather.userTintColor") ?? "#848ef9"))
+				_presentCrashReportIfNeeded()
 			}
 			.task {
 				// give the window a moment so the first-time prompt has something to present on
@@ -74,6 +90,17 @@ struct FeatherApp: App {
 		}
 	}
 	
+	private func _presentCrashReportIfNeeded() {
+		guard
+			_crashReport == nil,
+			!_isLocalCertificateNoticePresenting,
+			!_isFeatherPlusMigrationPresenting
+		else {
+			return
+		}
+		_crashReport = CrashReporter.takeLastReport()
+	}
+
 	private func _handleURL(_ url: URL) {
 		if url.scheme == "feather" {
 			/// feather://import-certificate?p12=<base64>&mobileprovision=<base64>&password=<base64>

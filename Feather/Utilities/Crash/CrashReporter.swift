@@ -108,6 +108,25 @@ enum CrashReporter {
 		}
 	}
 
+	#if DEBUG
+	enum TestCrash {
+		case swift
+		case exception
+		case badAccess
+	}
+
+	static func crash(_ kind: TestCrash) {
+		switch kind {
+		case .swift:
+			fatalError("Test crash triggered from Settings")
+		case .exception:
+			NSException(name: .internalInconsistencyException, reason: "Test crash triggered from Settings", userInfo: nil).raise()
+		case .badAccess:
+			UnsafeMutablePointer<Int>(bitPattern: 0x8)!.pointee = 1
+		}
+	}
+	#endif
+
 	private static func _issueURL(title: String, log: String, truncated: Bool) -> URL? {
 		var body = """
 		Feather crashed and showed this report on the next launch.

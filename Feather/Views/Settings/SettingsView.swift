@@ -154,10 +154,23 @@ struct SettingsView: View {
 							}
 						}
 					}
+					Menu {
+						Button("Swift Fatal Error", systemImage: "exclamationmark.triangle") {
+							CrashReporter.crash(.swift)
+						}
+						Button("Objective-C Exception", systemImage: "exclamationmark.octagon") {
+							CrashReporter.crash(.exception)
+						}
+						Button("Bad Memory Access", systemImage: "memorychip") {
+							CrashReporter.crash(.badAccess)
+						}
+					} label: {
+						Label("Trigger Crash", systemImage: "bolt.trianglebadge.exclamationmark")
+					}
 				} header: {
 					Text(verbatim: "Debug")
 				} footer: {
-					Text(verbatim: "The previews run a fake signing or download job for about 10 seconds, leave the app to see them.")
+					Text(verbatim: "The previews run a fake signing or download job for about 10 seconds, leave the app to see them. Trigger Crash closes Feather, and the crash report shows on the next launch.")
 				}
 				#endif
 			}

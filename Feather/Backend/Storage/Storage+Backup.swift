@@ -66,21 +66,32 @@ struct BackupSecrets: Codable {
 	}
 
 	var appStore: AppStore?
+	var appStoreAccounts: [AppStore]?
 	var gitHubToken: String?
 
 	var isEmpty: Bool {
-		appStore == nil && gitHubToken == nil
+		allAppStoreAccounts.isEmpty && gitHubToken == nil
+	}
+
+	var allAppStoreAccounts: [AppStore] {
+		if let appStoreAccounts, !appStoreAccounts.isEmpty {
+			return appStoreAccounts
+		}
+		return appStore.map { [$0] } ?? []
 	}
 
 	static func current(including accounts: Set<BackupAccount> = Set(BackupAccount.allCases)) -> BackupSecrets {
-		let account = accounts.contains(.appStore) ? AppStoreKeychain.load() : nil
+		let stored = accounts.contains(.appStore) ? AppStoreKeychain.loadAll() : []
+		let entries = stored.map {
+			AppStore(
+				account: $0,
+				password: accounts.contains(.appStorePassword) ? AppStoreKeychain.loadPassword(for: $0.email) : nil
+			)
+		}
+		let activeEmail = AppStoreKeychain.load()?.email
 		return BackupSecrets(
-			appStore: account.map {
-				AppStore(
-					account: $0,
-					password: accounts.contains(.appStorePassword) ? AppStoreKeychain.loadPassword(for: $0.email) : nil
-				)
-			},
+			appStore: entries.first { $0.account.email == activeEmail } ?? entries.first,
+			appStoreAccounts: entries.isEmpty ? nil : entries,
 			gitHubToken: accounts.contains(.gitHub) ? GitHubToken.current : nil
 		)
 	}
@@ -185,6 +196,7 @@ extension Storage {
 		featherPlusMigrationDeclinedKey,
 		pendingFeatherPlusMigrationKey,
 		"Feather.remote.paired",
+		"Feather.appStore.activeAccount",
 		"Feather.selfUpdate.fromVersion",
 		"Feather.selfUpdate.lastLaunchedVersion",
 		"Feather.notifyUpdates.notified",
@@ -453,17 +465,18 @@ extension Storage {
 		return secrets
 	}
 
-	private static func _applySecrets(_ secrets: BackupSecrets, selection: Set<String>) throws {
-		if selection.contains(BackupSecrets.appStoreID), let appStore = secrets.appStore {
-			let previous = BackupSecrets.current().appStore
+	private static func _applySecrets(_ secrets: BackupSecrets, selection: Set<String>, mode: RestoreMode) throws {
+		let restored = secrets.allAppStoreAccounts
+		if selection.contains(BackupSecrets.appStoreID), !restored.isEmpty {
+			let previous = BackupSecrets.current()
 			do {
-				try _storeAppStore(appStore)
-			} catch {
-				if let previous {
-					try? _storeAppStore(previous)
-				} else {
+				if mode == .replace {
 					AppStoreKeychain.delete()
 				}
+				try _storeAppStore(restored, active: secrets.appStore?.account.email)
+			} catch {
+				AppStoreKeychain.delete()
+				try? _storeAppStore(previous.allAppStoreAccounts, active: previous.appStore?.account.email)
 				throw BackupError.accountsFailed
 			}
 		}
@@ -472,14 +485,17 @@ extension Storage {
 		}
 	}
 
-	private static func _storeAppStore(_ appStore: BackupSecrets.AppStore) throws {
-		let email = appStore.account.email
-		let password = appStore.password ?? AppStoreKeychain.loadPassword(for: email)
-
-		AppStoreKeychain.delete()
-		try AppStoreKeychain.save(appStore.account)
-		if let password {
-			try AppStoreKeychain.savePassword(password, for: email)
+	private static func _storeAppStore(_ entries: [BackupSecrets.AppStore], active: String?) throws {
+		for entry in entries {
+			let email = entry.account.email
+			let password = entry.password ?? AppStoreKeychain.loadPassword(for: email)
+			try AppStoreKeychain.save(entry.account)
+			if let password {
+				try AppStoreKeychain.savePassword(password, for: email)
+			}
+		}
+		if let email = active ?? entries.first?.account.email {
+			AppStoreKeychain.setActive(email: email)
 		}
 	}
 
@@ -580,14 +596,16 @@ extension Storage {
 		preview.importedApps = apps(Imported.self, folder: Self._unsignedFolder, onDevice: fileManager.unsigned, existing: existingImported)
 		preview.signedApps = apps(Signed.self, folder: Self._signedFolder, onDevice: fileManager.signed, existing: existingSigned)
 
-		if let appStore = prepared.secrets?.appStore {
-			let email = appStore.account.email
+		if let entries = prepared.secrets?.allAppStoreAccounts, !entries.isEmpty {
+			let existing = Set(AppStoreKeychain.loadAll().map(\.email))
 			preview.accounts.append(.init(
 				id: BackupSecrets.appStoreID,
 				title: .localized("App Store"),
-				detail: appStore.password == nil ? .localized("%@ (password not included)", arguments: email) : email,
+				detail: entries
+					.map { $0.password == nil ? .localized("%@ (password not included)", arguments: $0.account.email) : $0.account.email }
+					.joined(separator: ", "),
 				isAvailable: true,
-				exists: AppStoreKeychain.load()?.email == email
+				exists: entries.allSatisfy { existing.contains($0.account.email) }
 			))
 		}
 		if let token = prepared.secrets?.gitHubToken {
@@ -715,7 +733,7 @@ extension Storage {
 		}
 
 		if let secrets = prepared.secrets, !selection.accounts.isEmpty {
-			try Self._applySecrets(secrets, selection: selection.accounts)
+			try Self._applySecrets(secrets, selection: selection.accounts, mode: mode)
 		}
 	}
 

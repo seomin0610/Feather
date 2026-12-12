@@ -112,6 +112,16 @@
         }
       }
     },
+    "%@ Versions" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버전 %@개"
+          }
+        }
+      }
+    },
     "%@." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1240,6 +1250,16 @@
         }
       }
     },
+    "Add Apple ID" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple ID 추가"
+          }
+        }
+      }
+    },
     "Add repositories to find apps and get their updates." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2237,6 +2257,16 @@
         }
       }
     },
+    "App ID %@" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App ID %@"
+          }
+        }
+      }
+    },
     "App Store" : {
       "localizations" : {
         "ko" : {
@@ -2272,6 +2302,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App Store账户"
+          }
+        }
+      }
+    },
+    "App Store Country" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store 국가"
           }
         }
       }
@@ -2562,6 +2602,16 @@
         }
       }
     },
+    "Apple didn't return the version you picked. Try another version." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple이 선택한 버전을 내려주지 않았습니다. 다른 버전을 선택해 보세요."
+          }
+        }
+      }
+    },
     "Apple ID" : {
       "localizations" : {
         "ko" : {
@@ -2771,6 +2821,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple服务器返回了HTTP %d。"
+          }
+        }
+      }
+    },
+    "Apps download with the checked Apple ID, from the App Store of its country. Add an Apple ID from another country to download apps sold only there." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "체크된 Apple ID로 그 계정 국가의 App Store에서 앱을 받습니다. 다른 국가에서만 판매하는 앱을 받으려면 그 국가의 Apple ID를 추가하세요."
+          }
+        }
+      }
+    },
+    "Apps download with your Apple ID, so they only download if they're also sold in your Apple ID's country." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드는 Apple ID로 진행되므로, Apple ID 국가에서도 판매하는 앱만 받을 수 있습니다."
           }
         }
       }
@@ -3984,6 +4054,95 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "证书文件"
+          }
+        }
+      }
+    },
+    "Certificate Password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلمة المرور"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heslo"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraseña"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kata Sandi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "암호"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasło"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parola"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mật khẩu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码"
           }
         }
       }
@@ -5421,6 +5580,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法将令牌保存到钥匙串。"
+          }
+        }
+      }
+    },
+    "Country or code" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "국가 또는 코드"
           }
         }
       }
@@ -8314,6 +8483,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "输入软件源链接"
+          }
+        }
+      }
+    },
+    "Enter the App Store version ID of the build you want." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받을 빌드의 App Store 버전 ID를 입력하세요."
           }
         }
       }
@@ -14502,6 +14681,16 @@
         }
       }
     },
+    "Latest (%@)" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 (%@)"
+          }
+        }
+      }
+    },
     "Learn more about how to setup a repository…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14846,6 +15035,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "链接Scheme"
+          }
+        }
+      }
+    },
+    "Loading versions..." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버전 불러오는 중..."
           }
         }
       }
@@ -15442,6 +15641,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名称"
+          }
+        }
+      }
+    },
+    "Name, App ID or link" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름, App ID 또는 링크"
           }
         }
       }
@@ -16878,6 +17087,16 @@
         }
       }
     },
+    "Not listed in this App Store" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 App Store에는 없는 앱"
+          }
+        }
+      }
+    },
     "Not Now" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18308,95 +18527,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "비밀번호"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hasło"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пароль"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parola"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mật khẩu"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "密码"
-          }
-        }
-      }
-    },
-    "Certificate Password" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "كلمة المرور"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heslo"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passwort"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Password"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contraseña"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mot de passe"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kata Sandi"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Password"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "암호"
           }
         },
         "pl" : {
@@ -22303,6 +22433,16 @@
         }
       }
     },
+    "Same as Apple ID" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple ID 국가와 같게"
+          }
+        }
+      }
+    },
     "SAP Assets" : {
       "localizations" : {
         "ko" : {
@@ -22617,6 +22757,7 @@
       }
     },
     "Search for apps to download and decrypt." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ko" : {
           "stringUnit" : {
@@ -22628,6 +22769,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索要下载和解密的应用。"
+          }
+        }
+      }
+    },
+    "Search the %@ App Store by name, App ID, bundle ID or App Store link." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ App Store에서 이름, App ID, 번들 ID 또는 App Store 링크로 검색하세요."
           }
         }
       }
@@ -24376,83 +24527,6 @@
         }
       }
     },
-    "Signing Section" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "التوقيع"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podpis"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signierung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signing"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signature"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menandatangani"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firmando"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "서명"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podpisywanie"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İmzalama"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ký"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "签名"
-          }
-        }
-      }
-    },
     "Signing Complete" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24611,6 +24685,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "签名选项"
+          }
+        }
+      }
+    },
+    "Signing Section" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التوقيع"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podpis"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signierung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signature"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menandatangani"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmando"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서명"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podpisywanie"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İmzalama"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ký"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "签名"
           }
         }
       }
@@ -25797,6 +25948,16 @@
         }
       }
     },
+    "Switch to %@ and Retry" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 계정으로 바꿔서 다시 시도"
+          }
+        }
+      }
+    },
     "Tab Bar" : {
       "localizations" : {
         "ko" : {
@@ -26056,6 +26217,16 @@
         }
       }
     },
+    "The App Store can't offer this app to your Apple ID right now (failure %@)." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 App Store가 이 Apple ID에 이 앱을 제공할 수 없습니다(실패 %@)."
+          }
+        }
+      }
+    },
     "The App Store didn't grant a license for this app." : {
       "localizations" : {
         "ko" : {
@@ -26270,6 +26441,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "数据库、证书文件、设置和账户将使用此密码加密，应用文件不会加密。没有密码将无法恢复备份。"
+          }
+        }
+      }
+    },
+    "The downloaded file was damaged and has been deleted. Try again." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받은 파일이 손상되어 삭제했습니다. 다시 시도하세요."
           }
         }
       }
@@ -26857,6 +27038,16 @@
         }
       }
     },
+    "This app is from the %1$@ App Store, but your Apple ID is from %2$@. Download it with an Apple ID from %1$@." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 앱은 %1$@ App Store 앱이지만 Apple ID는 %2$@ 계정입니다. %1$@ Apple ID로 다운로드하세요."
+          }
+        }
+      }
+    },
     "This app is not encrypted." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26899,6 +27090,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此应用仍受App Store加密，签名后将无法打开。请改用已解密的IPA。"
+          }
+        }
+      }
+    },
+    "This app isn't sold in the %@ App Store your Apple ID uses. Download it with an Apple ID from a country that sells it." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 앱은 Apple ID가 사용하는 %@ App Store에서 판매하지 않습니다. 이 앱을 판매하는 국가의 Apple ID로 다운로드하세요."
           }
         }
       }
@@ -28140,6 +28341,16 @@
         }
       }
     },
+    "Unknown Version" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알 수 없는 버전"
+          }
+        }
+      }
+    },
     "Until then, Fully Local can't install apps. You can finish setup or switch to Semi Local in Settings › Installation." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28463,6 +28674,16 @@
         }
       }
     },
+    "Use" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용"
+          }
+        }
+      }
+    },
     "Use at least %lld characters." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28596,6 +28817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "验证"
+          }
+        }
+      }
+    },
+    "Verifying download..." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드 확인 중..."
           }
         }
       }
@@ -28813,6 +29044,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "版本历史"
+          }
+        }
+      }
+    },
+    "Version ID" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버전 ID"
+          }
+        }
+      }
+    },
+    "Version or ID" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버전 또는 ID"
           }
         }
       }

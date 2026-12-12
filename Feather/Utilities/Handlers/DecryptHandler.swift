@@ -143,7 +143,10 @@ final class DecryptHandler: NSObject {
 
 		let searchResult: AppSearchResult?
 		do {
-			searchResult = try await AppStoreSearchService().lookup(bundleId: bundleId)
+			searchResult = try await AppStoreSearchService().lookup(
+				bundleId: bundleId,
+				country: accountInfo.countryCode?.lowercased() ?? "us"
+			)
 		} catch {
 			Logger.misc.warning("[\(self._uuid)] iTunes lookup failed for \(bundleId, privacy: .public): \(error.localizedDescription, privacy: .public)")
 			onProgress?(0.6, .localized("App Store lookup failed — keeping original sinf"))

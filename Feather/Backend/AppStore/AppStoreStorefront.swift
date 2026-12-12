@@ -14,8 +14,22 @@ enum AppStoreStorefront {
 
 	static func displayName(for storeFront: String) -> String {
 		guard let code = countryCode(for: storeFront) else { return storeFront }
-		let name = Locale.current.localizedString(forRegionCode: code) ?? code
-		return "\(name) (\(storeFront))"
+		return "\(countryName(for: code)) (\(storeFront))"
+	}
+
+	static var countryCodes: [String] {
+		Array(Set(_countries.values))
+	}
+
+	static func countryName(for code: String) -> String {
+		Locale.current.localizedString(forRegionCode: code.uppercased()) ?? code.uppercased()
+	}
+
+	static func flag(for code: String) -> String {
+		code.uppercased().unicodeScalars
+			.compactMap { UnicodeScalar(0x1F1A5 + $0.value) }
+			.map(String.init)
+			.joined()
 	}
 
 	private static let _countries: [Int: String] = [
@@ -53,4 +67,10 @@ enum AppStoreStorefront {
 		143601: "SB", 143602: "SZ", 143603: "TJ", 143604: "TM", 143605: "ZW",
 		143615: "GE",
 	]
+}
+
+extension AppStoreAccountInfo {
+	var countryCode: String? {
+		AppStoreStorefront.countryCode(for: storeFront)
+	}
 }

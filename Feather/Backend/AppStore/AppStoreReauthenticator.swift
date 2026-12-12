@@ -9,15 +9,14 @@ import OSLog
 actor AppStoreReauthenticator {
 	static let shared = AppStoreReauthenticator()
 
-	private var _inFlight: Task<AppStoreAccountInfo, Error>?
+	private var _inFlight: [String: Task<AppStoreAccountInfo, Error>] = [:]
 
 	func refreshedAccount(
 		replacing stale: AppStoreAccountInfo,
 		authCode: String? = nil
 	) async throws -> AppStoreAccountInfo {
 		if
-			let stored = AppStoreKeychain.load(),
-			stored.email == stale.email,
+			let stored = AppStoreKeychain.load(email: stale.email),
 			!stored.passwordToken.isEmpty,
 			stored.passwordToken != stale.passwordToken
 		{
@@ -25,14 +24,14 @@ actor AppStoreReauthenticator {
 			return stored
 		}
 
-		if let task = _inFlight {
+		if let task = _inFlight[stale.email] {
 			return try await task.value
 		}
 
-		let base = AppStoreKeychain.load().flatMap { $0.email == stale.email ? $0 : nil } ?? stale
+		let base = AppStoreKeychain.load(email: stale.email) ?? stale
 		let task = Task { try await Self._reauthenticate(base, authCode: authCode) }
-		_inFlight = task
-		defer { _inFlight = nil }
+		_inFlight[stale.email] = task
+		defer { _inFlight[stale.email] = nil }
 		return try await task.value
 	}
 

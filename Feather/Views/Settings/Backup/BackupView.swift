@@ -90,8 +90,9 @@ struct BackupView: View {
 			}
 			.interactiveDismissDisabled(_isBackingUp)
 			.task {
-				_appStoreEmail = AppStoreKeychain.load()?.email
-				_hasAppStorePassword = _appStoreEmail.map { AppStoreKeychain.loadPassword(for: $0) != nil } ?? false
+				let appStoreEmails = AppStoreKeychain.loadAll().map(\.email)
+				_appStoreEmail = appStoreEmails.isEmpty ? nil : appStoreEmails.joined(separator: ", ")
+				_hasAppStorePassword = appStoreEmails.contains { AppStoreKeychain.loadPassword(for: $0) != nil }
 				_hasGitHubToken = GitHubToken.isSet
 				_appsSize = await Task.detached(priority: .utility) {
 					[FileManager.default.unsigned, FileManager.default.signed].reduce(0) { $0 + Self._size(of: $1) }

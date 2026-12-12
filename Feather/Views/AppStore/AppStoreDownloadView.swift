@@ -11,8 +11,14 @@ import NimbleViews
 struct AppStoreDownloadView: View {
 	@Environment(\.dismiss) private var dismiss
 	@StateObject private var _viewModel = AppStoreDownloadViewModel()
+	@StateObject private var _versionList: AppStoreVersionListViewModel
 
 	let app: AppSearchResult
+
+	init(app: AppSearchResult) {
+		self.app = app
+		self.__versionList = StateObject(wrappedValue: AppStoreVersionListViewModel(adamId: app.id, storeCountry: app.storeCountry))
+	}
 
 	var body: some View {
 		NBNavigationView("", displayMode: .inline) {
@@ -71,15 +77,57 @@ extension AppStoreDownloadView {
 				VStack(alignment: .leading, spacing: 4) {
 					Text(verbatim: app.name)
 						.font(.headline)
-					Text(verbatim: app.bundleId)
-						.font(.caption)
-						.foregroundStyle(.secondary)
-					Text(verbatim: "v\(app.version) - \(app.developer)")
-						.font(.caption2)
-						.foregroundStyle(.tertiary)
+					if !app.bundleId.isEmpty {
+						Text(verbatim: app.bundleId)
+							.font(.caption)
+							.foregroundStyle(.secondary)
+					}
+					if !app.developer.isEmpty {
+						Text(verbatim: app.developer)
+							.font(.caption2)
+							.foregroundStyle(.tertiary)
+					}
 				}
 			}
+
+			if _viewModel.accounts.count > 1 {
+				Picker(selection: Binding(
+					get: { _viewModel.activeEmail ?? "" },
+					set: { _viewModel.switchAccount(to: $0) }
+				)) {
+					ForEach(_viewModel.accounts, id: \.email) { account in
+						Text(verbatim: account.countryCode.map { "\(AppStoreStorefront.flag(for: $0)) \(account.email)" } ?? account.email)
+							.tag(account.email)
+					}
+				} label: {
+					Label(.localized("Apple ID"), systemImage: "person.crop.circle")
+				}
+				.pickerStyle(.menu)
+				.disabled(_viewModel.phase == .running)
+			}
+
+			NavigationLink {
+				AppStoreVersionPickerView(
+					versionList: _versionList,
+					selection: $_viewModel.selectedVersion
+				)
+			} label: {
+				HStack {
+					Label(.localized("Version"), systemImage: "clock.arrow.circlepath")
+					Spacer()
+					Text(verbatim: _selectedVersionText)
+						.foregroundStyle(.secondary)
+				}
+			}
+			.disabled(!_viewModel.canStart || _viewModel.phase == .running)
 		}
+	}
+
+	private var _selectedVersionText: String {
+		guard let choice = _viewModel.selectedVersion else {
+			return app.version.isEmpty ? .localized("Latest") : .localized("Latest (%@)", arguments: app.version)
+		}
+		return choice.version ?? _versionList.infos[choice.id]?.version ?? "ID \(choice.id)"
 	}
 
 	@ViewBuilder
@@ -119,6 +167,12 @@ extension AppStoreDownloadView {
 					if _viewModel.phase == .running {
 						ProgressView(value: _viewModel.progress)
 							.progressViewStyle(.linear)
+
+						if _viewModel.currentStep == .download, let detail = _viewModel.downloadDetail {
+							Text(verbatim: detail)
+								.font(.caption.monospacedDigit())
+								.foregroundStyle(.secondary)
+						}
 					}
 				}
 			}
@@ -170,6 +224,20 @@ extension AppStoreDownloadView {
 					Label(error, systemImage: "xmark.octagon")
 						.font(.subheadline)
 						.foregroundStyle(.red)
+				}
+
+				if let account = _viewModel.suggestedAccount {
+					Button {
+						_viewModel.switchAccountAndRetry(account, app: app)
+					} label: {
+						Label(String.localized("Switch to %@ and Retry", arguments: account.email), systemImage: "person.2.circle")
+					}
+				} else if _viewModel.isRegionFailure {
+					NavigationLink {
+						AppStoreAccountView()
+					} label: {
+						Label(.localized("Add Apple ID"), systemImage: "person.badge.plus")
+					}
 				}
 
 				Button {
@@ -259,14 +327,36 @@ class AppStoreDownloadViewModel: ObservableObject {
 	@Published var blockedReason: String?
 	@Published var isVerificationCodePresenting: Bool = false
 	@Published var verificationCode: String = ""
+	@Published var selectedVersion: AppStoreVersionChoice? {
+		didSet {
+			if selectedVersion != oldValue {
+				_resetFinishedRun()
+			}
+		}
+	}
+	@Published var accounts: [AppStoreAccountInfo] = []
+	@Published var activeEmail: String?
+	@Published var suggestedAccount: AppStoreAccountInfo?
+	@Published var isRegionFailure = false
+	@Published var downloadDetail: String?
 
 	private var _downloadTask: Task<Void, Never>?
 	private let _downloader = AppStoreDownloader()
 	private var _renewalObserver: AnyCancellable?
+	private var _accountObserver: AnyCancellable?
 	private let _backgroundHolder = "appstore.\(UUID().uuidString)"
 
 	init() {
+		_reloadAccounts()
 		refreshReadiness()
+		_accountObserver = NotificationCenter.default.publisher(for: AppStoreKeychain.didChangeNotification)
+			.receive(on: DispatchQueue.main)
+			.sink { [weak self] _ in
+				guard let self else { return }
+				self._reloadAccounts()
+				self.refreshReadiness()
+				self._resetFinishedRun()
+			}
 		_renewalObserver = _downloader.$isRenewingSession
 			.removeDuplicates()
 			.dropFirst()
@@ -277,6 +367,35 @@ class AppStoreDownloadViewModel: ObservableObject {
 					? .localized("Renewing App Store session...")
 					: .localized("Acquiring license...")
 			}
+	}
+
+	func switchAccount(to email: String) {
+		guard email != activeEmail else { return }
+		AppStoreKeychain.setActive(email: email)
+	}
+
+	func switchAccountAndRetry(_ account: AppStoreAccountInfo, app: AppSearchResult) {
+		AppStoreKeychain.setActive(email: account.email)
+		_reloadAccounts()
+		refreshReadiness()
+		startDownload(app: app)
+	}
+
+	private func _reloadAccounts() {
+		accounts = AppStoreKeychain.loadAll()
+		activeEmail = AppStoreKeychain.load()?.email
+	}
+
+	private func _resetFinishedRun() {
+		guard phase == .completed || phase == .failed else { return }
+		phase = .idle
+		progress = 0
+		statusText = ""
+		errorMessage = nil
+		currentStep = nil
+		completedSteps = []
+		suggestedAccount = nil
+		isRegionFailure = false
 	}
 
 	func refreshReadiness() {
@@ -305,6 +424,8 @@ class AppStoreDownloadViewModel: ObservableObject {
 		progress = 0
 		statusText = .localized("Preparing...")
 		errorMessage = nil
+		suggestedAccount = nil
+		isRegionFailure = false
 		completedSteps = []
 		currentStep = nil
 		_keepRunningInBackground(true)
@@ -327,9 +448,19 @@ class AppStoreDownloadViewModel: ObservableObject {
 				_keepRunningInBackground(false)
 				errorMessage = error.localizedDescription
 				statusText = error.localizedDescription
-				if case AppStoreDownloadError.verificationCodeRequired = error {
+				switch error {
+				case AppStoreDownloadError.verificationCodeRequired:
 					verificationCode = ""
 					isVerificationCodePresenting = true
+				case AppStoreDownloadError.regionMismatch(_, let storeCountry):
+					isRegionFailure = true
+					suggestedAccount = accounts.first {
+						$0.email != activeEmail && $0.countryCode?.lowercased() == storeCountry
+					}
+				case AppStoreDownloadError.notInAccountRegion:
+					isRegionFailure = true
+				default:
+					break
 				}
 			}
 		}
@@ -384,6 +515,10 @@ class AppStoreDownloadViewModel: ObservableObject {
 	private func _reportDownload(received: Int64, expected: Int64) {
 		guard phase == .running, currentStep == .download, expected > 0 else { return }
 		progress = 0.25 + 0.45 * min(Double(received) / Double(expected), 1)
+		downloadDetail = "\(ByteCountFormatter.string(fromByteCount: received, countStyle: .file)) / \(ByteCountFormatter.string(fromByteCount: expected, countStyle: .file))"
+		if received >= expected {
+			statusText = .localized("Verifying download...")
+		}
 	}
 
 	private func _runDownloadFlow(app: AppSearchResult) async throws {
@@ -402,6 +537,8 @@ class AppStoreDownloadViewModel: ObservableObject {
 		progress = 0.05
 		let purchaseResult = try await _downloader.purchase(
 			adamId: app.id,
+			versionId: selectedVersion?.id,
+			storeCountry: app.storeCountry,
 			accountInfo: accountInfo,
 			sapSession: sapSession
 		)
@@ -411,6 +548,7 @@ class AppStoreDownloadViewModel: ObservableObject {
 
 		currentStep = .download
 		statusText = .localized("Downloading IPA...")
+		downloadDetail = nil
 		let downloadResult = try await _downloader.download(
 			purchaseResult: purchaseResult,
 			accountInfo: accountInfo

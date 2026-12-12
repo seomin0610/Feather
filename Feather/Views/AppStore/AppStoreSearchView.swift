@@ -9,8 +9,15 @@ import NimbleViews
 
 struct AppStoreSearchView: View {
 	@StateObject private var _viewModel = AppStoreSearchViewModel()
+	@AppStorage("Feather.appStore.searchCountry") private var _countryOverride = ""
+	@State private var _accountCountry = AppStoreSearchViewModel.accountCountry()
 	@State private var _searchText = ""
 	@State private var _selectedApp: AppSearchResult?
+	@State private var _isCountryPickerPresented = false
+
+	private var _country: String {
+		_countryOverride.isEmpty ? _accountCountry : _countryOverride
+	}
 
 	var body: some View {
 		NBNavigationView(.localized("App Store")) {
@@ -73,9 +80,33 @@ struct AppStoreSearchView: View {
 					}
 				}
 			}
-			.searchable(text: $_searchText, placement: .platform(), prompt: Text(.localized("Search App Store")))
+			.searchable(text: $_searchText, placement: .platform(), prompt: Text(.localized("Name, App ID or link")))
 			.onSubmit(of: .search) {
-				_viewModel.search(term: _searchText)
+				_viewModel.search(term: _searchText, country: _country)
+			}
+			.toolbar {
+				ToolbarItem(placement: .topBarTrailing) {
+					Button {
+						_isCountryPickerPresented = true
+					} label: {
+						Text(verbatim: "\(AppStoreStorefront.flag(for: _country)) \(_country.uppercased())")
+					}
+					.accessibilityLabel(Text(.localized("App Store Country")))
+				}
+			}
+			.sheet(isPresented: $_isCountryPickerPresented) {
+				AppStoreCountryPickerView(
+					accountCountry: _accountCountry,
+					selection: $_countryOverride
+				)
+			}
+			.onReceive(NotificationCenter.default.publisher(for: AppStoreKeychain.didChangeNotification).receive(on: RunLoop.main)) { _ in
+				_accountCountry = AppStoreSearchViewModel.accountCountry()
+			}
+			.onChange(of: _country) { country in
+				if _viewModel.hasSearched, !_searchText.isEmpty {
+					_viewModel.search(term: _searchText, country: country)
+				}
 			}
 			.scrollDismissesKeyboard(.interactively)
 			.overlay {
@@ -84,7 +115,7 @@ struct AppStoreSearchView: View {
 						ContentUnavailableView {
 							Label(.localized("Search the App Store"), systemImage: "magnifyingglass")
 						} description: {
-							Text(.localized("Search for apps to download and decrypt."))
+							Text(verbatim: .localized("Search the %@ App Store by name, App ID, bundle ID or App Store link.", arguments: AppStoreStorefront.countryName(for: _country)))
 						}
 					}
 				}
@@ -131,14 +162,16 @@ struct AppStoreSearchCellView: View {
 				Text(verbatim: app.name)
 					.font(.headline)
 					.lineLimit(1)
-				Text(verbatim: app.developer)
+				Text(verbatim: app.isUnlisted ? .localized("Not listed in this App Store") : app.developer)
 					.font(.caption)
 					.foregroundStyle(.secondary)
 					.lineLimit(1)
 				HStack(spacing: 6) {
-					Text(verbatim: "v\(app.version)")
-						.font(.caption2)
-						.foregroundStyle(.tertiary)
+					if !app.version.isEmpty {
+						Text(verbatim: "v\(app.version)")
+							.font(.caption2)
+							.foregroundStyle(.tertiary)
+					}
 					if app.fileSizeBytes > 0 {
 						Text(verbatim: _formattedSize(app.fileSizeBytes))
 							.font(.caption2)
@@ -180,7 +213,16 @@ class AppStoreSearchViewModel: ObservableObject {
 	private let _service = AppStoreSearchService.shared
 	private var _searchTask: Task<Void, Never>?
 
-	func search(term: String) {
+	static func accountCountry() -> String {
+		let codes = Set(AppStoreStorefront.countryCodes)
+		let candidates = [AppStoreKeychain.load()?.countryCode, Locale.current.region?.identifier]
+		return candidates
+			.compactMap { $0?.uppercased() }
+			.first(where: codes.contains)?
+			.lowercased() ?? "us"
+	}
+
+	func search(term: String, country: String) {
 		_searchTask?.cancel()
 		errorMessage = nil
 		hasSearched = true
@@ -194,7 +236,7 @@ class AppStoreSearchViewModel: ObservableObject {
 
 		_searchTask = Task { @MainActor in
 			do {
-				let searchResults = try await _service.search(term: term)
+				let searchResults = try await _service.results(for: term, country: country)
 				if !Task.isCancelled {
 					results = searchResults
 					isSearching = false

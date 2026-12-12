@@ -116,9 +116,12 @@ enum TwoFactorAuthType: Int, Codable {
 
 enum AppStoreKeychain {
 
+	static let didChangeNotification = Notification.Name("Feather.appStoreAccountsDidChange")
+
 	private static let _service = "com.feather.appstore"
-	/// Separate service so `load()`'s service-wide match never returns it.
+	/// Separate service so account queries never return passwords.
 	private static let _passwordService = "com.feather.appstore.password"
+	private static let _activeKey = "Feather.appStore.activeAccount"
 
 	static func save(_ account: AppStoreAccountInfo) throws {
 		let data = try JSONEncoder().encode(account)
@@ -142,9 +145,21 @@ enum AppStoreKeychain {
 	}
 
 	static func load() -> AppStoreAccountInfo? {
+		let accounts = loadAll()
+		if
+			let email = UserDefaults.standard.string(forKey: _activeKey),
+			let active = accounts.first(where: { $0.email == email })
+		{
+			return active
+		}
+		return accounts.first
+	}
+
+	static func load(email: String) -> AppStoreAccountInfo? {
 		let query: [String: Any] = [
 			kSecClass as String: kSecClassGenericPassword,
 			kSecAttrService as String: _service,
+			kSecAttrAccount as String: email,
 			kSecReturnData as String: true,
 			kSecMatchLimit as String: kSecMatchLimitOne,
 		]
@@ -155,17 +170,56 @@ enum AppStoreKeychain {
 		return try? JSONDecoder().decode(AppStoreAccountInfo.self, from: data)
 	}
 
-	static func delete() {
+	static func loadAll() -> [AppStoreAccountInfo] {
 		let query: [String: Any] = [
 			kSecClass as String: kSecClassGenericPassword,
 			kSecAttrService as String: _service,
+			kSecReturnData as String: true,
+			kSecReturnAttributes as String: true,
+			kSecMatchLimit as String: kSecMatchLimitAll,
+		]
+
+		var result: AnyObject?
+		let status = SecItemCopyMatching(query as CFDictionary, &result)
+		guard status == errSecSuccess, let items = result as? [[String: Any]] else { return [] }
+		return items
+			.compactMap { ($0[kSecValueData as String] as? Data).flatMap { try? JSONDecoder().decode(AppStoreAccountInfo.self, from: $0) } }
+			.sorted { $0.email.localizedCaseInsensitiveCompare($1.email) == .orderedAscending }
+	}
+
+	static func setActive(email: String) {
+		UserDefaults.standard.set(email, forKey: _activeKey)
+		NotificationCenter.default.post(name: didChangeNotification, object: nil)
+	}
+
+	static func delete(email: String) {
+		let query: [String: Any] = [
+			kSecClass as String: kSecClassGenericPassword,
+			kSecAttrService as String: _service,
+			kSecAttrAccount as String: email,
 		]
 		SecItemDelete(query as CFDictionary)
-		deletePassword()
+		deletePassword(for: email)
+		if UserDefaults.standard.string(forKey: _activeKey) == email {
+			UserDefaults.standard.removeObject(forKey: _activeKey)
+		}
+		NotificationCenter.default.post(name: didChangeNotification, object: nil)
+	}
+
+	static func delete() {
+		for service in [_service, _passwordService] {
+			let query: [String: Any] = [
+				kSecClass as String: kSecClassGenericPassword,
+				kSecAttrService as String: service,
+			]
+			SecItemDelete(query as CFDictionary)
+		}
+		UserDefaults.standard.removeObject(forKey: _activeKey)
+		NotificationCenter.default.post(name: didChangeNotification, object: nil)
 	}
 
 	static func savePassword(_ password: String, for email: String) throws {
-		deletePassword()
+		deletePassword(for: email)
 
 		let addQuery: [String: Any] = [
 			kSecClass as String: kSecClassGenericPassword,
@@ -201,10 +255,11 @@ enum AppStoreKeychain {
 		return password
 	}
 
-	static func deletePassword() {
+	static func deletePassword(for email: String) {
 		let query: [String: Any] = [
 			kSecClass as String: kSecClassGenericPassword,
 			kSecAttrService as String: _passwordService,
+			kSecAttrAccount as String: email,
 		]
 		SecItemDelete(query as CFDictionary)
 	}

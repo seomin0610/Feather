@@ -14,10 +14,12 @@ class AppStoreAccountViewModel: ObservableObject {
 	@Published var twoFactorCode: String = ""
 
 	@Published var isSigningIn: Bool = false
-	@Published var isSignedIn: Bool = false
 	@Published var isTwoFactorPresenting: Bool = false
+	@Published var isAddingAccount: Bool = false
+	@Published var signInCount: Int = 0
 
-	@Published var accountInfo: AppStoreAccountInfo?
+	@Published var accounts: [AppStoreAccountInfo] = []
+	@Published var activeEmail: String?
 	@Published var errorMessage: String?
 	@Published var statusMessage: String?
 
@@ -26,12 +28,51 @@ class AppStoreAccountViewModel: ObservableObject {
 
 	private let _controller = AppleIDSignInController()
 
+	var accountInfo: AppStoreAccountInfo? {
+		accounts.first { $0.email == activeEmail }
+	}
+
+	var showsSignInForm: Bool {
+		accounts.isEmpty || isAddingAccount
+	}
+
 	init() {
-		if let stored = AppStoreKeychain.load() {
-			accountInfo = stored
-			email = stored.email
-			isSignedIn = true
-		}
+		reloadAccounts()
+	}
+
+	func reloadAccounts() {
+		accounts = AppStoreKeychain.loadAll()
+		activeEmail = AppStoreKeychain.load()?.email
+	}
+
+	func switchAccount(to email: String) {
+		AppStoreKeychain.setActive(email: email)
+		reloadAccounts()
+	}
+
+	func startAddingAccount() {
+		email = ""
+		password = ""
+		errorMessage = nil
+		statusMessage = nil
+		isAddingAccount = true
+	}
+
+	func cancelAddingAccount() {
+		isAddingAccount = false
+		password = ""
+		errorMessage = nil
+		statusMessage = nil
+	}
+
+	private func _finishSignIn(_ account: AppStoreAccountInfo) {
+		AppStoreKeychain.setActive(email: account.email)
+		reloadAccounts()
+		isAddingAccount = false
+		statusMessage = nil
+		email = ""
+		password = ""
+		signInCount += 1
 	}
 
 	func refreshSAPAssets() {
@@ -56,10 +97,7 @@ class AppStoreAccountViewModel: ObservableObject {
 		Task {
 			do {
 				let account = try await _controller.signIn(email: email, password: password)
-				accountInfo = account
-				isSignedIn = true
-				statusMessage = nil
-				password = ""
+				_finishSignIn(account)
 				Logger.misc.info("AppStore: sign-in completed")
 			} catch AppStoreLoginError.twoFactorRequired(let authType) {
 				statusMessage = nil
@@ -84,12 +122,9 @@ class AppStoreAccountViewModel: ObservableObject {
 		Task {
 			do {
 				let account = try await _controller.submitTwoFactorCode(twoFactorCode)
-				accountInfo = account
-				isSignedIn = true
 				isTwoFactorPresenting = false
-				statusMessage = nil
-				password = ""
 				twoFactorCode = ""
+				_finishSignIn(account)
 			} catch {
 				statusMessage = nil
 				errorMessage = error.localizedDescription
@@ -98,11 +133,15 @@ class AppStoreAccountViewModel: ObservableObject {
 		}
 	}
 
-	func signOut() {
-		AppStoreKeychain.delete()
-		accountInfo = nil
-		isSignedIn = false
-		email = ""
+	func signOut(_ email: String) {
+		AppStoreKeychain.delete(email: email)
+		if let next = AppStoreKeychain.load() {
+			AppStoreKeychain.setActive(email: next.email)
+		}
+		reloadAccounts()
+		if accounts.isEmpty {
+			isAddingAccount = false
+		}
 		password = ""
 		statusMessage = nil
 		errorMessage = nil
@@ -124,9 +163,12 @@ struct AppStoreAccountView: View {
 
 	var body: some View {
 		NBList(.localized("App Store")) {
-			if _viewModel.isSignedIn {
+			if !_viewModel.accounts.isEmpty {
 				_signedInSection()
-			} else {
+				_accountsSection()
+			}
+
+			if _viewModel.showsSignInForm {
 				_signInSection()
 			}
 
@@ -134,11 +176,13 @@ struct AppStoreAccountView: View {
 		}
 		.onAppear {
 			_viewModel.refreshSAPAssets()
+			_viewModel.reloadAccounts()
 		}
-		.onChange(of: _viewModel.isSignedIn) { signedIn in
-			if signedIn {
-				onSignedIn?()
-			}
+		.onReceive(NotificationCenter.default.publisher(for: AppStoreKeychain.didChangeNotification).receive(on: RunLoop.main)) { _ in
+			_viewModel.reloadAccounts()
+		}
+		.onChange(of: _viewModel.signInCount) { _ in
+			onSignedIn?()
 		}
 		.sheet(isPresented: $_viewModel.isTwoFactorPresenting) {
 			_twoFactorSheet()
@@ -180,6 +224,13 @@ extension AppStoreAccountView {
 			}
 			.foregroundColor(_viewModel.hasSAPAssets ? .accentColor : .disabled())
 			.disabled(_viewModel.isSigningIn || !_viewModel.hasSAPAssets)
+
+			if !_viewModel.accounts.isEmpty {
+				Button(.localized("Cancel")) {
+					_viewModel.cancelAddingAccount()
+				}
+				.disabled(_viewModel.isSigningIn)
+			}
 		} footer: {
 			VStack(alignment: .leading, spacing: 4) {
 				if !_viewModel.hasSAPAssets {
@@ -228,13 +279,48 @@ extension AppStoreAccountView {
 				}
 			}
 
-			Button(role: .destructive) {
-				_viewModel.signOut()
-			} label: {
-				Label(.localized("Sign Out"), systemImage: "rectangle.portrait.and.arrow.right")
+			if let email = _viewModel.activeEmail {
+				Button(role: .destructive) {
+					_viewModel.signOut(email)
+				} label: {
+					Label(.localized("Sign Out"), systemImage: "rectangle.portrait.and.arrow.right")
+				}
 			}
 		} footer: {
 			Text(.localized("You are signed in. Your App Store session is stored in the Keychain."))
+		}
+	}
+
+	@ViewBuilder
+	private func _accountsSection() -> some View {
+		NBSection(.localized("Accounts")) {
+			ForEach(_viewModel.accounts, id: \.email) { account in
+				Button {
+					_viewModel.switchAccount(to: account.email)
+				} label: {
+					AppStoreAccountRow(
+						account: account,
+						isActive: account.email == _viewModel.activeEmail
+					)
+				}
+				.swipeActions {
+					Button(role: .destructive) {
+						_viewModel.signOut(account.email)
+					} label: {
+						Label(.localized("Sign Out"), systemImage: "rectangle.portrait.and.arrow.right")
+					}
+				}
+			}
+
+			if !_viewModel.isAddingAccount {
+				Button {
+					_viewModel.startAddingAccount()
+				} label: {
+					Label(.localized("Add Apple ID"), systemImage: "person.badge.plus")
+				}
+			}
+		} footer: {
+			Text(.localized("Apps download with the checked Apple ID, from the App Store of its country. Add an Apple ID from another country to download apps sold only there."))
 		}
 	}
 
@@ -312,5 +398,40 @@ extension AppStoreAccountView {
 				}
 			}
 		}
+	}
+}
+
+struct AppStoreAccountRow: View {
+	let account: AppStoreAccountInfo
+	let isActive: Bool
+
+	var body: some View {
+		HStack(spacing: 12) {
+			if let code = account.countryCode {
+				Text(verbatim: AppStoreStorefront.flag(for: code))
+					.font(.title2)
+			} else {
+				Image(systemName: "globe")
+					.font(.title3)
+					.foregroundStyle(.secondary)
+			}
+
+			VStack(alignment: .leading, spacing: 2) {
+				Text(verbatim: account.email)
+					.foregroundStyle(.primary)
+				Text(verbatim: account.countryCode.map(AppStoreStorefront.countryName(for:)) ?? account.storeFront)
+					.font(.caption)
+					.foregroundStyle(.secondary)
+			}
+
+			Spacer()
+
+			if isActive {
+				Image(systemName: "checkmark")
+					.font(.body.weight(.semibold))
+					.foregroundStyle(Color.accentColor)
+			}
+		}
+		.contentShape(Rectangle())
 	}
 }

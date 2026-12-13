@@ -350,7 +350,7 @@ extension DecryptView {
 		if let cert = _selectedCertificate {
 			if cert.revoked {
 				reasons.append(.localized("The selected certificate is revoked."))
-			} else if let expiration = cert.expiration, expiration <= Date() {
+			} else if let expiration = cert.expiration, expiration < Date() {
 				reasons.append(.localized("The selected certificate has expired."))
 			}
 		} else {

@@ -47,7 +47,7 @@ enum AppCompatibility {
 			let name = certificate.nickname ?? .localized("This certificate")
 			if certificate.revoked {
 				result.append(.certificateRevoked(name))
-			} else if let expiration = certificate.expiration, expiration <= Date() {
+			} else if let expiration = certificate.expiration, expiration < Date() {
 				result.append(.certificateExpired(name))
 			}
 			if

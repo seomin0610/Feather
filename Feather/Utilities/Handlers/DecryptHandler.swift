@@ -110,7 +110,7 @@ final class DecryptHandler: NSObject {
 		await _refreshSinfs(for: embeddedAppURL)
 
 		do {
-			try AppStoreSinfInjector.replicateSinfs(appDir: embeddedAppURL)
+			try AppStoreSinfInjector.replicateSinfs(appDir: embeddedAppURL, besides: Self.encryptedBinaries(in: embeddedAppURL))
 		} catch {
 			Logger.misc.warning("[\(self._uuid)] sinf replication failed: \(error.localizedDescription, privacy: .public)")
 		}
@@ -196,11 +196,72 @@ final class DecryptHandler: NSObject {
 		)
 	}
 
-	func retrieveDecryptedBinary() async throws {
-		try await retrieveDecryptedBinary(helperBundleId: helperBundleId)
+	func decryptInAppGroup() async throws -> [String] {
+		guard let container = Self.appGroupContainer else {
+			throw DecryptHandlerError.appGroupUnavailable
+		}
+
+		guard let appUrl = Storage.shared.getAppDirectory(for: _app) else {
+			throw DecryptHandlerError.appNotFound
+		}
+
+		guard let mainExecutable = Bundle(url: appUrl)?.executableURL?.lastPathComponent else {
+			throw DecryptHandlerError.executableNotFound
+		}
+
+		let leftovers = (try? _fileManager.contentsOfDirectory(at: container, includingPropertiesForKeys: nil)) ?? []
+		for leftover in leftovers where leftover.lastPathComponent.hasPrefix("FeatherDecrypt_") {
+			try? _fileManager.removeItem(at: leftover)
+		}
+
+		let workDir = container.appendingPathComponent("FeatherDecrypt_\(_uuid)", isDirectory: true)
+		defer { try? _fileManager.removeItem(at: workDir) }
+		try _fileManager.createDirectoryIfNeeded(at: workDir)
+
+		onProgress?(0.2, .localized("Copying App"))
+		let staged = workDir.appendingPathComponent(appUrl.lastPathComponent, isDirectory: true)
+		try _fileManager.copyItem(at: appUrl, to: staged)
+
+		await _refreshSinfs(for: staged)
+
+		let binaries = Self.encryptedBinaries(in: staged)
+		do {
+			try AppStoreSinfInjector.replicateSinfs(appDir: staged, besides: binaries)
+		} catch {
+			Logger.misc.warning("[\(self._uuid)] sinf replication failed: \(error.localizedDescription, privacy: .public)")
+		}
+
+		var decrypted: [(relative: String, output: URL)] = []
+		var failures: [String: String] = [:]
+		for (index, relative) in binaries.enumerated() {
+			onProgress?(0.8 + 0.15 * Double(index) / Double(binaries.count), .localized("Decrypting %@", arguments: relative))
+			let input = staged.appendingPathComponent(relative)
+			let output = input.appendingPathExtension("fpdec")
+			let (rc, message) = Self._decrypt(input, to: output)
+			switch rc {
+			case 0:
+				decrypted.append((relative, output))
+			case 6:
+				break
+			default:
+				failures[relative] = message.isEmpty ? "rc=\(rc)" : message
+				Logger.misc.error("[\(self._uuid)] \(relative, privacy: .public) failed rc=\(rc): \(message, privacy: .public)")
+			}
+		}
+
+		if let reason = failures[mainExecutable] {
+			throw DecryptHandlerError.decryptionFailed(reason)
+		}
+
+		for item in decrypted {
+			_ = try _fileManager.replaceItemAt(appUrl.appendingPathComponent(item.relative), withItemAt: item.output)
+		}
+
+		Logger.misc.info("[\(self._uuid)] Decrypted \(decrypted.count) binaries in App Group, \(failures.count) failed")
+		return Self.encryptedBinaries(in: appUrl)
 	}
 
-	func retrieveDecryptedBinary(helperBundleId: String) async throws {
+	func retrieveDecryptedBinary(helperBundleId: String) async throws -> [String] {
 		guard let appUrl = Storage.shared.getAppDirectory(for: _app) else {
 			throw DecryptHandlerError.appNotFound
 		}
@@ -223,6 +284,8 @@ final class DecryptHandler: NSObject {
 		} catch {
 			Logger.misc.warning("[\(self._uuid)] Couldn't remove helper \(helperBundleId, privacy: .public): \(error.localizedDescription, privacy: .public)")
 		}
+
+		return Self.encryptedBinaries(in: appUrl)
 	}
 
 	func clean() async throws {
@@ -304,6 +367,79 @@ extension DecryptHandler {
 			Logger.misc.info("[\(self._uuid)] Ad-hoc signed helper")
 		}
 	}
+
+	static let appGroupContainer: URL? = {
+		let groups = _profileAppGroups() ?? _signatureAppGroups() ?? []
+
+		let fileManager = FileManager.default
+		for group in groups {
+			guard let container = fileManager.containerURL(forSecurityApplicationGroupIdentifier: group) else { continue }
+			let probe = container.appendingPathComponent(".probe-\(UUID().uuidString)", isDirectory: true)
+			guard (try? fileManager.createDirectory(at: probe, withIntermediateDirectories: false)) != nil else { continue }
+			try? fileManager.removeItem(at: probe)
+			return container
+		}
+		return nil
+	}()
+
+	private static let _appGroupsKey = "com.apple.security.application-groups"
+
+	private static func _profileAppGroups() -> [String]? {
+		guard
+			let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+			let raw = try? Data(contentsOf: url),
+			let start = raw.range(of: Data("<?xml".utf8)),
+			let end = raw.range(of: Data("</plist>".utf8), options: .backwards),
+			start.lowerBound < end.upperBound,
+			let profile = try? PropertyListSerialization.propertyList(from: raw[start.lowerBound..<end.upperBound], format: nil) as? [String: Any],
+			let entitlements = profile["Entitlements"] as? [String: Any],
+			let groups = entitlements[_appGroupsKey] as? [String],
+			!groups.isEmpty
+		else { return nil }
+		return groups
+	}
+
+	private static func _signatureAppGroups() -> [String]? {
+		guard
+			let path = Bundle.main.executablePath,
+			let data = LCGetMachOEntitlements(path),
+			let entitlements = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+			let groups = entitlements[_appGroupsKey] as? [String],
+			!groups.isEmpty
+		else { return nil }
+		return groups
+	}
+
+	static func encryptedBinaries(in appURL: URL) -> [String] {
+		let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey]
+		guard let enumerator = FileManager.default.enumerator(at: appURL, includingPropertiesForKeys: keys) else {
+			return []
+		}
+
+		let basePath = appURL.standardizedFileURL.path + "/"
+		var result: [String] = []
+		for case let url as URL in enumerator {
+			guard
+				let values = try? url.resourceValues(forKeys: Set(keys)),
+				values.isRegularFile == true, values.isSymbolicLink != true,
+				LCMachOIsEncrypted(url.path)
+			else { continue }
+			let path = url.standardizedFileURL.path
+			guard path.hasPrefix(basePath) else { continue }
+			result.append(String(path.dropFirst(basePath.count)))
+		}
+		return result.sorted()
+	}
+
+	private static func _decrypt(_ input: URL, to output: URL) -> (rc: Int32, message: String) {
+		var buffer = [CChar](repeating: 0, count: 512)
+		let rc = input.path.withCString { inPath in
+			output.path.withCString { outPath in
+				fp_decrypt_run(inPath, outPath, &buffer, buffer.count, nil)
+			}
+		}
+		return (rc, String(cString: buffer))
+	}
 }
 
 struct DecryptHelperApp: AppInfoPresentable, Identifiable {
@@ -341,6 +477,7 @@ enum DecryptHandlerError: Error, LocalizedError {
 	case callbackTimeout
 	case installationFailed(String)
 	case retrievalFailed(String)
+	case appGroupUnavailable
 
 	var errorDescription: String? {
 		switch self {
@@ -362,6 +499,8 @@ enum DecryptHandlerError: Error, LocalizedError {
 			return .localized("Failed to install DecryptHelper: %@", arguments: reason)
 		case .retrievalFailed(let reason):
 			return .localized("Failed to retrieve decrypted binary: %@", arguments: reason)
+		case .appGroupUnavailable:
+			return .localized("No App Group available. Sign Feather with a profile that has App Groups, or use DecryptHelper.")
 		}
 	}
 }

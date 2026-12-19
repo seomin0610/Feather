@@ -203,11 +203,43 @@ enum FR {
 		}
 	}
 
+	static func decryptInAppGroup(
+		_ app: AppInfoPresentable,
+		onProgress: ((Double, String) -> Void)? = nil,
+		completion: @escaping (Result<[String], Error>) -> Void
+	) {
+		Task.detached {
+			let handler = DecryptHandler(app: app)
+
+			let task = "FeatherDecrypt_\(app.uuid ?? UUID().uuidString)"
+			LiveTask.start(task, title: app.name ?? Bundle.main.name, subtitle: .localized("Detecting Encryption"))
+			handler.onProgress = { progress, subtitle in
+				LiveTask.update(task, progress: progress, subtitle: subtitle)
+				if let onProgress {
+					DispatchQueue.main.async { onProgress(progress, subtitle) }
+				}
+			}
+
+			do {
+				let stillEncrypted = try await handler.decryptInAppGroup()
+				LiveTask.finish(task)
+				await MainActor.run {
+					completion(.success(stillEncrypted))
+				}
+			} catch {
+				LiveTask.stop(task)
+				await MainActor.run {
+					completion(.failure(error))
+				}
+			}
+		}
+	}
+
 	static func retrieveDecryptedBinary(
 		handler: DecryptHandler,
 		helperBundleId: String? = nil,
 		onProgress: ((Double, String) -> Void)? = nil,
-		completion: @escaping (Result<Void, Error>) -> Void
+		completion: @escaping (Result<[String], Error>) -> Void
 	) {
 		Task.detached {
 			let task = "FeatherDecryptRetrieve_\(handler.app.uuid ?? UUID().uuidString)"
@@ -230,11 +262,7 @@ enum FR {
 					onProgress?(0.3, .localized("Retrieving Decrypted Binary"))
 				}
 
-				if let bundleId = helperBundleId {
-					try await handler.retrieveDecryptedBinary(helperBundleId: bundleId)
-				} else {
-					try await handler.retrieveDecryptedBinary()
-				}
+				let stillEncrypted = try await handler.retrieveDecryptedBinary(helperBundleId: helperBundleId ?? handler.helperBundleId)
 
 				await MainActor.run {
 					onProgress?(0.9, .localized("Decryption Complete"))
@@ -243,7 +271,7 @@ enum FR {
 				try? await handler.clean()
 				LiveTask.finish(task)
 				await MainActor.run {
-					completion(.success(()))
+					completion(.success(stillEncrypted))
 				}
 			} catch {
 				try? await handler.clean()

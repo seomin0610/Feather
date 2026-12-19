@@ -6197,6 +6197,29 @@
         }
       }
     },
+    "Decrypted, but these binaries are still encrypted: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decrypted, but these binaries are still encrypted: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복호화했지만 다음 바이너리는 아직 암호화되어 있습니다: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已解密，但以下二进制文件仍处于加密状态：%@"
+          }
+        }
+      }
+    },
     "DecryptHelper is ready. Install it, then open it on your device." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6275,6 +6298,29 @@
         }
       }
     },
+    "Decrypting %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decrypting %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 복호화 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在解密 %@"
+          }
+        }
+      }
+    },
     "Decryption Complete" : {
       "localizations" : {
         "ko" : {
@@ -6342,6 +6388,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解密失败：%@"
+          }
+        }
+      }
+    },
+    "Decryption Method" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decryption Method"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복호화 방식"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解密方式"
+          }
+        }
+      }
+    },
+    "Decrypts inside Feather through the App Group." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decrypts inside Feather through the App Group."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Group을 통해 Feather 안에서 복호화합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 App Group 在 Feather 内解密。"
           }
         }
       }
@@ -8202,6 +8294,29 @@
         }
       }
     },
+    "Encryption detected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encryption detected."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "암호화가 감지되었습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检测到加密。"
+          }
+        }
+      }
+    },
     "Encryption detected. DecryptHelper template required for on-device decryption." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8221,29 +8336,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检测到加密。设备端解密需要DecryptHelper模板。"
-          }
-        }
-      }
-    },
-    "Encryption detected. Use \"Prepare DecryptHelper\" to build the helper app." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encryption detected. Use \"Prepare DecryptHelper\" to build the helper app."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "암호화가 감지되었습니다. \"DecryptHelper 준비\"를 눌러 헬퍼 앱을 만드세요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "检测到加密。请使用“准备DecryptHelper”来构建辅助应用。"
           }
         }
       }
@@ -14119,6 +14211,29 @@
         }
       }
     },
+    "Installs a separate DecryptHelper app. Needs a pairing file, LocalDevVPN and Wi-Fi." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installs a separate DecryptHelper app. Needs a pairing file, LocalDevVPN and Wi-Fi."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "별도의 DecryptHelper 앱을 설치합니다. 페어링 파일, LocalDevVPN, Wi-Fi가 필요합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装单独的 DecryptHelper 应用。需要配对文件、LocalDevVPN 和 Wi-Fi。"
+          }
+        }
+      }
+    },
     "Installs entirely on this device. Needs a certificate Feather makes, set up once in the next steps." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15403,6 +15518,29 @@
         }
       }
     },
+    "Method" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Method"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방식"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方式"
+          }
+        }
+      }
+    },
     "Migrate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16139,6 +16277,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "否"
+          }
+        }
+      }
+    },
+    "No App Group available. Sign Feather with a profile that has App Groups, or use DecryptHelper." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No App Group available. Sign Feather with a profile that has App Groups, or use DecryptHelper."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용할 수 있는 App Group이 없습니다. App Group이 있는 프로파일로 Feather를 서명하거나 DecryptHelper를 사용하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可用的 App Group。请使用包含 App Group 的描述文件签名 Feather，或改用 DecryptHelper。"
           }
         }
       }

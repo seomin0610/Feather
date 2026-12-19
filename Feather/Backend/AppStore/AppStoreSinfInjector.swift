@@ -65,18 +65,23 @@ enum AppStoreSinfInjector {
 		try _writeSinfs(sinfs, appDir: appDir)
 	}
 
-	static func replicateSinfs(appDir: URL, overwrite: Bool = false) throws {
+	static func replicateSinfs(appDir: URL, besides binaries: [String] = [], overwrite: Bool = false) throws {
 		let fileManager = FileManager.default
 		guard
 			let data = try? Data(contentsOf: appDir.appendingPathComponent("SC_Info/Manifest.plist")),
 			let manifest = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
 			let source = (manifest["SinfPaths"] as? [String])?.first,
-			let replicas = manifest["SinfReplicationPaths"] as? [String],
 			!source.contains(".."),
 			let sinf = try? Data(contentsOf: appDir.appendingPathComponent(source))
 		else { return }
 
-		for path in replicas where path != source {
+		let replicas = manifest["SinfReplicationPaths"] as? [String] ?? []
+		let besides = binaries.map {
+			let binary = $0 as NSString
+			return (binary.deletingLastPathComponent as NSString).appendingPathComponent("SC_Info/\(binary.lastPathComponent).sinf")
+		}
+
+		for path in replicas + besides.filter({ !replicas.contains($0) }) where path != source {
 			guard !path.contains("..") else { throw SinfInjectorError.sinfWriteFailed(path) }
 			let destination = appDir.appendingPathComponent(path)
 			guard fileManager.fileExists(atPath: destination.deletingLastPathComponent().deletingLastPathComponent().path) else { continue }

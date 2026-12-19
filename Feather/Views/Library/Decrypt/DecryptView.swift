@@ -32,6 +32,7 @@ struct DecryptView: View {
 	@State private var _isWifiConnected = false
 	@State private var _wifiMonitor: NWPathMonitor?
 	@State private var _isCheckingRequirements = false
+	@State private var _useAppGroup = DecryptHandler.appGroupContainer != nil
 
 	private var _certificates: [CertificatePair] {
 		Storage.shared.getAllCertificates()
@@ -48,13 +49,16 @@ struct DecryptView: View {
 			Form {
 				_appInfoSection()
 				_statusSection()
-				if !_decryptionDone {
+				if _canPrepare {
+					_methodSection()
+				}
+				if !_decryptionDone && !_useAppGroup {
 					_connectionSection()
 				}
 				if !_slices.isEmpty {
 					_encryptionInfoSection()
 				}
-				if _status == .idle || (_status == .completed && _helperApp == nil && !_decryptionDone) {
+				if !_useAppGroup && (_status == .idle || _canPrepare) {
 					_certificateSection()
 				}
 				Rectangle()
@@ -151,6 +155,26 @@ extension DecryptView {
 				}
 			}
 			.padding(.vertical, 4)
+		}
+	}
+
+	@ViewBuilder
+	private func _methodSection() -> some View {
+		Section {
+			Picker(.localized("Method"), selection: $_useAppGroup) {
+				Text(verbatim: "App Group").tag(true)
+				Text(verbatim: "DecryptHelper").tag(false)
+			}
+		} header: {
+			Text(.localized("Decryption Method"))
+		} footer: {
+			if !_useAppGroup {
+				Text(.localized("Installs a separate DecryptHelper app. Needs a pairing file, LocalDevVPN and Wi-Fi."))
+			} else if DecryptHandler.appGroupContainer == nil {
+				Text(.localized("No App Group available. Sign Feather with a profile that has App Groups, or use DecryptHelper."))
+			} else {
+				Text(.localized("Decrypts inside Feather through the App Group."))
+			}
 		}
 	}
 
@@ -260,7 +284,7 @@ extension DecryptView {
 	}
 
 	private var _canPrepare: Bool {
-		_status == .completed && !_helperReady && _slices.contains(where: { $0.isEncrypted })
+		(_status == .completed || _status == .failed) && !_decryptionDone && !_helperReady && _slices.contains(where: { $0.isEncrypted })
 	}
 
 	private var _isBusy: Bool {
@@ -294,9 +318,13 @@ extension DecryptView {
 			.buttonStyle(.plain)
 		} else if _canPrepare {
 			Button {
-				_prepareIfReady()
+				if _useAppGroup {
+					_startAppGroupDecryption()
+				} else {
+					_prepareIfReady()
+				}
 			} label: {
-				NBSheetButton(title: .localized("Prepare DecryptHelper"), style: .prominent)
+				NBSheetButton(title: _useAppGroup ? .localized("Decrypt") : .localized("Prepare DecryptHelper"), style: .prominent)
 			}
 			.buttonStyle(.plain)
 		}
@@ -422,7 +450,7 @@ extension DecryptView {
 						_progress = 1.0
 						if slices.contains(where: { $0.isEncrypted }) {
 							_status = .completed
-							_statusText = .localized("Encryption detected. Use \"Prepare DecryptHelper\" to build the helper app.")
+							_statusText = .localized("Encryption detected.")
 						} else {
 							_status = .completed
 							_statusText = .localized("No encrypted slices found.")
@@ -460,6 +488,41 @@ extension DecryptView {
 					return
 				}
 				_startDecryption()
+			}
+		}
+	}
+
+	private func _startAppGroupDecryption() {
+		_status = .running
+		_statusText = .localized("Copying App")
+		_progress = 0.0
+
+		FR.decryptInAppGroup(
+			app,
+			onProgress: { progress, subtitle in
+				withAnimation(.smooth) {
+					_progress = min(max(progress, 0), 1)
+					_statusText = subtitle
+				}
+			},
+			completion: _finish
+		)
+	}
+
+	private func _finish(_ result: Result<[String], Error>) {
+		withAnimation(.smooth) {
+			_retrieving = false
+			switch result {
+			case .success(let stillEncrypted):
+				_decryptionDone = true
+				_status = .completed
+				_progress = 1.0
+				_statusText = stillEncrypted.isEmpty
+					? .localized("Decryption complete!")
+					: .localized("Decrypted, but these binaries are still encrypted: %@", arguments: stillEncrypted.joined(separator: ", "))
+			case .failure(let error):
+				_status = .failed
+				_statusText = error.localizedDescription
 			}
 		}
 	}
@@ -578,25 +641,9 @@ extension DecryptView {
 					_progress = min(max(progress, 0), 1)
 					_statusText = subtitle
 				}
-			}
-		) { result in
-			switch result {
-			case .success:
-				withAnimation(.smooth) {
-					_retrieving = false
-					_decryptionDone = true
-					_status = .completed
-					_progress = 1.0
-					_statusText = .localized("Decryption complete!")
-				}
-			case .failure(let error):
-				withAnimation(.smooth) {
-					_retrieving = false
-					_status = .failed
-					_statusText = error.localizedDescription
-				}
-			}
-		}
+			},
+			completion: _finish
+		)
 	}
 
 	enum Status {

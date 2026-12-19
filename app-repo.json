@@ -14,6 +14,13 @@
       "tintColor": "848ef9",
       "versions": [
         {
+          "version": "3.1",
+          "date": "2026-12-19T12:56:01Z",
+          "size": 20231570,
+          "downloadURL": "https://github.com/seomin0610/Feather/releases/download/v3.1/Feather.ipa",
+          "localizedDescription": "## What's New\r\n- **Crash reports**: if Feather crashes, the next launch shows the crash log so you can save it or report it on GitHub\r\n- **Install an earlier version**: from the crash report, install an earlier release of Feather, signed on a server with your certificate\r\n- **App Store**: pick the version to download, choose the store country and switch between Apple IDs, and resume interrupted downloads\r\n- **Decryption inside Feather**: decrypt through the App Group without installing DecryptHelper, when Feather is signed with a profile that has App Groups\r\n- Pairing files made on a computer are used up to iOS 26.3; iOS 26.4 and later need a pairing file made on the device\r\n- Pairing progress shows in the system and keeps going in the background (iOS 26+)\r\n- Exported IPAs are compressed even when the compression level is set to None\r\n- Simplified Chinese translations by @shy1248 (#5)\r\n- Missing Polish strings\r\n- Korean translations for the crash report\r\n\r\n## Bug Fixes\r\n- Fixed signing crashing on iOS 27.2 betas\r\n- Signing shows an error instead of crashing when an app's Info.plist can't be read\r\n- Fixed .deb tweaks failing to extract on device\r\n- Fixed decrypting very small binaries\r\n- Decryption keeps the connection alive while pulling the result\r\n- App icon no longer pulses when it changes during install\r\n- Mac: app sandbox and file picker fixes from upstream\r\n\r\n**Full Changelog**: https://github.com/seomin0610/Feather/compare/v3.0...v3.1\r\n"
+        },
+        {
           "version": "3.0",
           "date": "2026-11-28T16:39:41Z",
           "size": 20023184,
@@ -60,13 +67,22 @@
         "https://github.com/khcrysalis/Feather/blob/v1.x/Images/Sign.png?raw=true",
         "https://github.com/khcrysalis/Feather/blob/v1.x/Images/Store.png?raw=true"
       ],
-      "version": "3.0",
-      "versionDate": "2026-11-28T16:39:41Z",
-      "size": 20023184,
-      "downloadURL": "https://github.com/seomin0610/Feather/releases/download/v3.0/Feather.ipa"
+      "version": "3.1",
+      "versionDate": "2026-12-19T12:56:01Z",
+      "size": 20231570,
+      "downloadURL": "https://github.com/seomin0610/Feather/releases/download/v3.1/Feather.ipa"
     }
   ],
   "news": [
+    {
+      "title": "Feather 3.1 업데이트",
+      "identifier": "feather-update-3.1",
+      "caption": "Feather has been updated to version 3.1. Visit Web signer to update.",
+      "tintColor": "8A28F7",
+      "url": "https://signer.waterwave.space",
+      "date": "2026-12-19",
+      "notify": true
+    },
     {
       "title": "Feather 3.0 업데이트",
       "identifier": "feather-update-3.0",
